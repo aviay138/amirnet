@@ -83,7 +83,8 @@ function renderQuestion(q,type,opts){
   var wrap=document.createElement('div');
   wrap.className='quiz';
   var ptxt=q.p||(q.pid&&window.PASSAGES?window.PASSAGES[q.pid]:'');
-  var pass=ptxt?(audioEl(q.pid?('p_'+q.pid):'')+'<div class="passage"><h4>קטע קריאה</h4><div class="en">'+ptxt.replace(/\n\n/g,'</p><p>')+'</div></div>'):'';
+  var pkey=q.pid?('p_'+q.pid):'';
+  var pass=ptxt?(audioEl(pkey)+'<div class="passage" data-clip="'+pkey+'"><h4>קטע קריאה</h4><div class="en">'+ptxt.replace(/\n\n/g,'</p><p>')+'</div></div>'):'';
   wrap.innerHTML=pass+
     '<div class="qhead"><span>'+(TYPES[type]?TYPES[type].he:'שאלה')+'</span><span class="qnum"></span></div>'+
     '<div class="question">'+(q.en?'<span class="en">'+q.en+'</span>':'')+(q.q?esc(q.q):'')+'</div>'+
@@ -395,7 +396,7 @@ function drawQuestion(){
   sec.items.forEach(function(_,i){dots+='<button type="button" data-q="'+i+'" '+(i===exam.qi?'aria-current="true"':'')+' class="'+(exam.ans[exam.si+'-'+i]!=null?'answered':'')+'">'+(i+1)+'</button>'});
   var h='<div class="qdots">'+dots+'</div>';
   var simNum=(exam.def.id||'').replace(/[^0-9]/g,'');
-  if(sec.passage)h+=audioEl(simNum?('p_exam'+simNum):'')+'<div class="passage"><h4>'+esc(sec.passageTitle||'קטע קריאה')+'</h4><div class="en">'+sec.passage+'</div></div>';
+  if(sec.passage){var skey=simNum?('p_exam'+simNum):'';h+=audioEl(skey)+'<div class="passage" data-clip="'+skey+'"><h4>'+esc(sec.passageTitle||'קטע קריאה')+'</h4><div class="en">'+sec.passage+'</div></div>'}
   h+='<div id="qbox"></div>';
   body.innerHTML=h;
   var qq={q:q.q,en:q.en,a:q.a,c:q.c,e:q.e,p:null};
@@ -696,7 +697,18 @@ function viewAbout(){
 
 
 var AUDIO={};
-try{fetch('assets/audio/manifest.json').then(function(r){return r.json()}).then(function(m){AUDIO=m||{}}).catch(function(){})}catch(e){}
+try{fetch('assets/audio/manifest.json').then(function(r){return r.json()}).then(function(m){AUDIO=m||{};upgradePassages()}).catch(function(){})}catch(e){}
+function upgradePassages(){
+  var ps=document.querySelectorAll('.passage[data-clip]');
+  Array.prototype.forEach.call(ps,function(p){
+    var key=p.getAttribute('data-clip');
+    if(!key||!AUDIO[key])return;
+    if(p.querySelector('audio'))return;
+    var holder=document.createElement('div');holder.innerHTML=audioEl(key);
+    if(holder.firstChild)p.parentNode.insertBefore(holder.firstChild,p);
+    Array.prototype.forEach.call(p.querySelectorAll('.spk'),function(b){b.remove()});
+  });
+}
 function audioEl(key){
   var src=AUDIO[key]; if(!src)return '';
   return '<div class="audioplayer"><audio controls preload="metadata" src="'+src+'"></audio></div>';
