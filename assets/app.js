@@ -69,7 +69,7 @@ function renderQuestion(q,type,opts){
   var wrap=document.createElement('div');
   wrap.className='quiz';
   var ptxt=q.p||(q.pid&&window.PASSAGES?window.PASSAGES[q.pid]:'');
-  var pass=ptxt?('<div class="passage"><h4>קטע קריאה</h4><div class="en">'+ptxt.replace(/\n\n/g,'</p><p>')+'</div></div>'):'';
+  var pass=ptxt?(audioEl(q.pid?('p_'+q.pid):'')+'<div class="passage"><h4>קטע קריאה</h4><div class="en">'+ptxt.replace(/\n\n/g,'</p><p>')+'</div></div>'):'';
   wrap.innerHTML=pass+
     '<div class="qhead"><span>'+(TYPES[type]?TYPES[type].he:'שאלה')+'</span><span class="qnum"></span></div>'+
     '<div class="question">'+(q.en?'<span class="en">'+q.en+'</span>':'')+(q.q?esc(q.q):'')+'</div>'+
@@ -134,11 +134,12 @@ function viewHome(){
     var ud=0,ul=0;units.forEach(function(u){u.lessons.forEach(function(l){ul++;if(S.done[l.id])ud++})});
     h+='<section class="band" style="--c:'+b.color+'"><div class="bandhead"><h2>'+b.id+'</h2><span class="cnt">'+ud+'/'+ul+' שיעורים</span></div><p class="bandnote">'+b.note+'</p><div class="units">';
     units.forEach(function(u){
-      h+='<a class="unitcard" href="#/unit/'+u.id+'"><span class="num">יחידה '+u.num+'</span><h3>'+esc(u.title)+'</h3><p>'+esc(u.sub||'')+'</p><ol>';
+      var qc=0;u.lessons.forEach(function(l){qc+=(l.quiz||[]).length});
+      h+='<article class="unitcard acc"><button class="uhead" type="button" aria-expanded="false"><span class="num">יחידה '+u.num+'</span><h3>'+esc(u.title)+'</h3><p>'+esc(u.sub||'')+'</p><span class="umeta">'+u.lessons.length+' שיעורים · '+qc+' שאלות · '+esc(u.min||'')+' דק׳<i class="chev" aria-hidden="true">▾</i></span></button><div class="ubody" hidden><ol>';
       u.lessons.forEach(function(l,i){
-        h+='<li class="'+(S.done[l.id]?'done':'')+'"><span>'+(S.done[l.id]?'✓':(i+1))+'</span><b>'+esc(l.t)+'</b><em class="badge">'+(l.quiz&&l.quiz.length?l.quiz.length+' שאלות':'קריאה')+'</em></li>';
+        h+='<li class="'+(S.done[l.id]?'done':'')+'"><a href="#/lesson/'+l.id+'"><span>'+(S.done[l.id]?'✓':(i+1))+'</span><b>'+esc(l.t)+'</b><em class="badge">'+(l.quiz&&l.quiz.length?l.quiz.length+' שאלות':'קריאה')+'</em></a></li>';
       });
-      h+='</ol><span class="go">'+u.lessons.length+' שיעורים · '+esc(u.min||'')+' דק׳ →</span></a>';
+      h+='</ol><a class="uopen" href="#/unit/'+u.id+'">פתח את היחידה →</a></div></article>';
     });
     h+='</div></section>';
   });
@@ -199,18 +200,25 @@ function viewLesson(id){
     h+='<h2 class="sechead sechead-key">סיכום השיעור</h2><div class="key"><h3>מה לזכור</h3><ul>'+l.key.map(function(k){return '<li>'+k+'</li>'}).join('')+'</ul></div>';
   }
   if(l.quiz&&l.quiz.length){
-    h+='<h2 class="sechead sechead-quiz">תרגול · '+l.quiz.length+' שאלות</h2><p class="lead">אם טעית, ההסבר יופיע מיד.</p><div id="lessonquiz"></div>';
+    h+='<h2 class="sechead sechead-quiz">תרגול · '+l.quiz.length+' שאלות</h2><p class="lead">אם טעית, ההסבר יופיע מיד.</p><button class="startquiz" id="startquiz" type="button">התחל תרגול · '+l.quiz.length+' שאלות</button><div id="lessonquiz" hidden></div>';
   }
   h+='<button class="donebtn" id="done" type="button" aria-pressed="'+(S.done[id]?'true':'false')+'">'+(S.done[id]?'✓ השיעור הושלם':'סמן כהשלמתי')+'</button>';
   h+='<div class="pager">'+(prev?'<a href="#/lesson/'+prev.lesson.id+'">← הקודם</a>':'<a href="#/learn">← כל היחידות</a>')+(nxt?'<a href="#/lesson/'+nxt.lesson.id+'">הבא →</a>':'<a href="#/practice">לתרגול →</a>')+'</div>';
   h+='<footer><span>'+esc(u.title)+'</span></footer>';
   main.innerHTML=h;
   if(l.quiz&&l.quiz.length){
-    var box=$('#lessonquiz');
-    l.quiz.forEach(function(q,qi){
-      var w=renderQuestion(q,'gr',{});
-      $('.qnum',w).textContent=(qi+1)+'/'+l.quiz.length;
-      box.appendChild(w);
+    var sq=$('#startquiz');
+    sq.addEventListener('click',function(){
+      var box=$('#lessonquiz');
+      if(!box.dataset.built){
+        l.quiz.forEach(function(q,qi){
+          var w=renderQuestion(q,'gr',{});
+          $('.qnum',w).textContent=(qi+1)+'/'+l.quiz.length;
+          box.appendChild(w);
+        });
+        box.dataset.built='1';
+      }
+      box.hidden=false;sq.hidden=true;wireTilt();
     });
   }
   $('#done').addEventListener('click',function(){
@@ -273,7 +281,7 @@ function renderRun(){
   });
   w.appendChild(next);
   $('#qbox').appendChild(w);
-  wireAudio();wireTilt();mountOwl(parts[0]||'home');owlSay(OWL_TIPS[parts[0]||'home'],parts[0]||'home');
+  wireAudio();wireTilt();owlFor();
   window.scrollTo(0,0);
 }
 function guessType(q){
@@ -351,7 +359,8 @@ function drawQuestion(){
   var dots='';
   sec.items.forEach(function(_,i){dots+='<button type="button" data-q="'+i+'" '+(i===exam.qi?'aria-current="true"':'')+' class="'+(exam.ans[exam.si+'-'+i]!=null?'answered':'')+'">'+(i+1)+'</button>'});
   var h='<div class="qdots">'+dots+'</div>';
-  if(sec.passage)h+='<div class="passage"><h4>'+esc(sec.passageTitle||'קטע קריאה')+'</h4><div class="en">'+sec.passage+'</div></div>';
+  var simNum=(exam.def.id||'').replace(/[^0-9]/g,'');
+  if(sec.passage)h+=audioEl(simNum?('p_exam'+simNum):'')+'<div class="passage"><h4>'+esc(sec.passageTitle||'קטע קריאה')+'</h4><div class="en">'+sec.passage+'</div></div>';
   h+='<div id="qbox"></div>';
   body.innerHTML=h;
   var qq={q:q.q,en:q.en,a:q.a,c:q.c,e:q.e,p:null};
@@ -384,7 +393,7 @@ function drawQuestion(){
     var txt=(sc.passage?(sc.passage+' . '):'')+fullReadText(qq);
     speak(txt);
   });
-  wireAudio();wireTilt();mountOwl(parts[0]||'home');owlSay(OWL_TIPS[parts[0]||'home'],parts[0]||'home');
+  wireAudio();wireTilt();owlFor();
 }
 function nextSection(){
   clearInterval(exam.timer);
@@ -488,8 +497,8 @@ function flashcards(pool,n){
 var OWL_SVG='<svg viewBox="0 0 120 120" aria-hidden="true"><g stroke="#171613" stroke-width="4" stroke-linejoin="round">'+
  '<path d="M24 44c0-18 16-30 36-30s36 12 36 30v22c0 22-16 36-36 36S24 88 24 66z" fill="#03b2a8"/>'+
  '<path d="M24 44l12-14 10 12zM96 44L84 30 74 42z" fill="#ffc62b"/>'+
- '<circle cx="46" cy="56" r="14" fill="#faf8f2"/><circle cx="74" cy="56" r="14" fill="#faf8f2"/>'+
- '<circle cx="46" cy="57" r="6" fill="#171613" stroke="none"/><circle cx="74" cy="57" r="6" fill="#171613" stroke="none"/>'+
+ '<circle class="eyew" cx="46" cy="56" r="14" fill="#faf8f2"/><circle class="eyew" cx="74" cy="56" r="14" fill="#faf8f2"/>'+
+ '<circle class="pupil" cx="46" cy="57" r="6" fill="#171613" stroke="none"/><circle class="pupil" cx="74" cy="57" r="6" fill="#171613" stroke="none"/>'+
  '<path d="M60 66l-8 10h16z" fill="#ffc62b"/>'+
  '<path d="M40 88q20 12 40 0" fill="none"/>'+
  '<path d="M52 96l-4 10M68 96l4 10" fill="none"/>'+
@@ -505,6 +514,10 @@ var OWL_TIPS={
   swipe:'החלק ימינה אם אתה מכיר. מה שלא, יחזור עוד ארבעה כרטיסים.',
   progress:'רואה את הפסים? זה כל המסלול שלך במסך אחד.'
 };
+function owlFor(){
+  var seg=(location.hash.replace(/^#/,'').split('/').filter(function(x){return x})[0])||'home';
+  mountOwl(seg);owlSay(OWL_TIPS[seg]||OWL_TIPS.home,seg);
+}
 function owlSay(text,key){
   var box=document.getElementById('owl');if(!box)return;
   var t=document.getElementById('owltxt');
@@ -530,7 +543,20 @@ function mountOwl(routeName){
 }
 
 /* ---------- 3D tilt + celebration ---------- */
+function wireAcc(){
+  var hs=document.querySelectorAll('#main .uhead');
+  Array.prototype.forEach.call(hs,function(b){
+    if(b.dataset.acc)return;b.dataset.acc='1';
+    b.addEventListener('click',function(){
+      var body=b.parentNode.querySelector('.ubody'),open=b.getAttribute('aria-expanded')==='true';
+      b.setAttribute('aria-expanded',open?'false':'true');
+      if(body)body.hidden=open;
+      b.parentNode.classList.toggle('open',!open);
+    });
+  });
+}
 function wireTilt(){
+  wireAcc();
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var els=document.querySelectorAll('#main .unitcard, #main .resume, #main .lessoncard, #main .stat');
   Array.prototype.forEach.call(els,function(el){
@@ -554,6 +580,7 @@ function wireTilt(){
 }
 function celebrate(){
   owlSay('כל הכבוד. זה עוד צעד במסלול.','done');
+  var ob=document.querySelector('.owl');if(ob){ob.classList.add('happy');setTimeout(function(){ob.classList.remove('happy')},1800)}
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var cols=['#03b2a8','#ffc62b','#c4164d','#2b45e8','#7a2fd0','#ff6f9f'];
   for(var i=0;i<26;i++){
@@ -684,6 +711,12 @@ function viewAbout(){
 }
 
 
+var AUDIO={};
+try{fetch('assets/audio/manifest.json').then(function(r){return r.json()}).then(function(m){AUDIO=m||{}}).catch(function(){})}catch(e){}
+function audioEl(key){
+  var src=AUDIO[key]; if(!src)return '';
+  return '<div class="audioplayer"><audio controls preload="none" src="'+src+'"></audio></div>';
+}
 /* ---------- audio: הקראה של טקסט אנגלי (כמו אפשרות ההשמעה בבחינה) ---------- */
 var voice=null;
 function pickVoice(){
@@ -750,7 +783,7 @@ function route(){
     if(window.console)console.error(err);
   }
   if(parts[0]!=='exam'&&exam&&exam.timer)clearInterval(exam.timer);
-  wireAudio();wireTilt();mountOwl(parts[0]||'home');owlSay(OWL_TIPS[parts[0]||'home'],parts[0]||'home');
+  wireAudio();wireTilt();owlFor();
 }
 window.addEventListener('hashchange',route);
 document.addEventListener('DOMContentLoaded',function(){
