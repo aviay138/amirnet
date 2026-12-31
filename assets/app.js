@@ -742,6 +742,8 @@ function wireAudio(){
   Array.prototype.forEach.call(targets,function(el){
     if(el.dataset.spk)return;
     if(el.closest('button'))return;
+    var host=el.closest('.passage');
+    if(host&&host.querySelector('audio'))return;   /* the real player is already there */
     el.dataset.spk='1';
     var b=spkBtn('השמע',function(){return el.textContent.replace('🔊','')});
     if(el.closest('.passage')){el.parentNode.insertBefore(b,el.nextSibling);return}
