@@ -696,7 +696,7 @@ function viewAbout(){
 }
 
 
-var AUDIO={};
+var AUDIO={};window.__audioKeys=function(){return Object.keys(AUDIO).length};
 try{fetch('assets/audio/manifest.json').then(function(r){return r.json()}).then(function(m){AUDIO=m||{};upgradePassages()}).catch(function(){})}catch(e){}
 function upgradePassages(){
   var ps=document.querySelectorAll('.passage[data-clip]');
@@ -777,8 +777,9 @@ function wireAudio(){
     b.classList.add('ico');
     var ln=document.createElement('span');ln.className='line';el.parentNode.insertBefore(ln,el);ln.appendChild(b);ln.appendChild(el);
   });
+  upgradePassages();
   var pv=root.querySelector('.passage');
-  if(pv&&!pv.dataset.spk){pv.dataset.spk='1';
+  if(pv&&!pv.dataset.spk&&!pv.querySelector('audio')){pv.dataset.spk='1';
     var pb=spkBtn('השמעת הקטע',function(){var e=pv.querySelector('.en');return e?e.textContent:''});
     pb.className='spk wide';
     pv.insertBefore(pb,pv.firstChild);

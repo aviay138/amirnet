@@ -1,5 +1,5 @@
 /* מסלול אמירנט — offline cache (network-first, never caches a failed page) */
-const CACHE='amirnet-v11';
+const CACHE='amirnet-v12';
 const CORE=['./','index.html','assets/style.css','assets/fonts.css','assets/app.js','assets/ui.js',
  'assets/fonts/karantina-700.woff2','assets/fonts/plex-400.woff2','assets/fonts/plex-600-hebrew.woff2','assets/fonts/plex-600-latin.woff2',
  'assets/data/foundations.js','assets/data/basics.js','assets/data/basics2.js',
