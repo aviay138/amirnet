@@ -44,5 +44,8 @@
  "w_challenge": "assets/audio/w/w_challenge.mp3",
  "w_complex": "assets/audio/w/w_complex.mp3",
  "w_conclude": "assets/audio/w/w_conclude.mp3",
- "w_conclusive": "assets/audio/w/w_conclusive.mp3"
+ "w_conclusive": "assets/audio/w/w_conclusive.mp3",
+ "s_10mcra1": "assets/audio/s/s_10mcra1.mp3",
+ "s_10nypig": "assets/audio/s/s_10nypig.mp3",
+ "s_10rcgng": "assets/audio/s/s_10rcgng.mp3"
 }
