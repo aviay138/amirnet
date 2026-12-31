@@ -626,37 +626,74 @@ function deckPool(){
   var pool=VOCAB.filter(function(v){return !known[v.w]});
   return shuffle(pool);
 }
+function cardFace(x,isNext){
+  return '<div class="card'+(isNext?' next':'')+'" id="'+(isNext?'cardnext':'card')+'">'+
+    '<div class="badge like">מכיר</div><div class="badge nope">לא מכיר</div>'+
+    '<div class="cw">'+esc(x.w)+'</div>'+
+    (x.pos?'<div class="cpos">'+esc(x.pos)+'</div>':'')+
+    (deck.flipped&&!isNext
+      ?'<div class="che">'+esc(x.he)+'</div>'+(x.ex?'<div class="cex">'+esc(x.ex)+'</div>':'')
+      :'<div class="chint">הקש כדי לראות תרגום</div>')+
+  '</div>';
+}
 function viewSwipe(){
   setTab('vocab');
   var known=S.known||{},total=VOCAB.length,done=Object.keys(known).length;
   if(!deck||deck.finished){deck={q:deckPool(),i:0,right:0,left:0,flipped:false,finished:false}}
   topProgress(pct(done,total));
   if(!deck.q.length||deck.i>=deck.q.length){return deckSummary(done,total)}
-  var v=deck.q[deck.i];
-  main.innerHTML='<section class="banner" style="--c:#7a2fd0"><p class="kicker">כרטיסיות החלקה · '+(deck.i+1)+' מתוך '+deck.q.length+'</p><h1>'+(deck.flipped?'מה זה אומר?':'מכיר את המילה?')+'</h1><p>החלק ימינה אם אתה מכיר, שמאלה אם לא. מילים שלא הכרת חוזרות בהמשך.</p></section>'+
+  var v=deck.q[deck.i], nv=deck.q[deck.i+1];
+  main.innerHTML='<section class="banner" style="--c:#7a2fd0"><p class="kicker">כרטיסיות החלקה · '+(deck.i+1)+' מתוך '+deck.q.length+'</p><h1>'+(deck.flipped?'מה זה אומר?':'מכיר את המילה?')+'</h1><p>גרור את הכרטיס. ימינה = מכיר, שמאלה = עוד לא.</p></section>'+
    '<div class="deckbar"><i style="width:'+pct(done,total)+'%"></i></div>'+
-   '<div class="swipewrap"><div class="card" id="card"><div class="cw">'+esc(v.w)+'</div>'+
-   (v.pos?'<div class="cpos">'+esc(v.pos)+'</div>':'')+
-   (deck.flipped?'<div class="che">'+esc(v.he)+'</div>'+(v.ex?'<div class="cex">'+esc(v.ex)+'</div>':''):'<div class="chint">הקש כדי לראות תרגום</div>')+
-   '</div></div>'+
+   '<div class="swipewrap deckstack">'+cardFace(v,false)+(nv?cardFace(nv,true):'')+'</div>'+
    '<div class="row2"><button type="button" id="no">✕ לא מכיר</button><button type="button" id="yes">✓ מכיר</button></div>'+
    '<div class="pager"><a href="#/vocab">← לאוצר המילים</a><a href="#/swipe">התחל מחדש</a></div>';
   var card=$('#card');
+  var drag=null,lastMove=0;
+  function paint(dx,dy){
+    var rot=Math.max(-16,Math.min(16,dx/16));
+    card.style.transform='translate('+dx+'px,'+(dy*.35)+'px) rotate('+rot+'deg)';
+    var p=Math.min(1,Math.abs(dx)/110);
+    card.style.setProperty('--pl',dx>0?p:0);
+    card.style.setProperty('--pn',dx<0?p:0);
+  }
+  function reset(){card.classList.remove('dragging');card.classList.add('back');card.style.transform='translate(0,0) rotate(0deg)';card.style.setProperty('--pl',0);card.style.setProperty('--pn',0);setTimeout(function(){card.classList.remove('back')},400)}
   card.addEventListener('click',function(){
+    if(Date.now()-lastMove<450)return;
     card.classList.add('flipping');
     setTimeout(function(){deck.flipped=!deck.flipped;viewSwipe()},150);
   });
+  card.addEventListener('pointerdown',function(e){
+    if(e.button&&e.button!==0)return;
+    drag={x:e.clientX,y:e.clientY,t:Date.now(),dx:0,moved:false};
+    card.classList.add('dragging');
+    try{card.setPointerCapture(e.pointerId)}catch(_){}
+  });
+  card.addEventListener('pointermove',function(e){
+    if(!drag)return;
+    var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    drag.dx=dx;
+    if(Math.abs(dx)>7||Math.abs(dy)>7){drag.moved=true;lastMove=Date.now()}
+    paint(dx,dy);
+  });
+  function release(){
+    if(!drag)return;
+    var d=drag;drag=null;
+    if(!d.moved){reset();return}
+    var dt=Math.max(16,Date.now()-d.t),vx=d.dx/dt;
+    var fling=Math.abs(d.dx)>88||(Math.abs(d.dx)>45&&Math.abs(vx)>.55);
+    if(!fling){reset();return}
+    var dir=d.dx>0?1:-1;
+    card.classList.remove('dragging');card.classList.add('gone');
+    card.style.transform='translate('+(dir*(window.innerWidth+180))+'px,'+(d.dx*.1)+'px) rotate('+(dir*22)+'deg)';
+    card.style.setProperty('--pl',dir>0?1:0);
+    card.style.setProperty('--pn',dir<0?1:0);
+    setTimeout(function(){answerCard(dir>0)},200);
+  }
+  card.addEventListener('pointerup',release);
+  card.addEventListener('pointercancel',function(){drag=null;reset()});
   $('#yes').addEventListener('click',function(){answerCard(true)});
   $('#no').addEventListener('click',function(){answerCard(false)});
-  /* touch swipe */
-  var sx=null;
-  card.addEventListener('touchstart',function(e){sx=e.touches[0].clientX},{passive:true});
-  card.addEventListener('touchend',function(e){
-    if(sx==null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;
-    if(Math.abs(dx)>60){answerCard(dx>0)}
-  });
-  card.addEventListener('pointerdown',function(e){sx=e.clientX});
-  card.addEventListener('pointerup',function(e){if(sx==null)return;var dx=e.clientX-sx;sx=null;if(Math.abs(dx)>60)answerCard(dx>0)});
 }
 function answerCard(known){
   var v=deck.q[deck.i];

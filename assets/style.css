@@ -445,3 +445,17 @@ body,[style*="--c"]{--ct:color-mix(in srgb,var(--c) 58%,#000);--t:color-mix(in s
 .lessoncard{box-shadow:-5px 5px 0 var(--c),-10px 10px 0 color-mix(in srgb,var(--c) 25%,transparent)}
 .lessoncard:active{transform:translate(2px,2px);box-shadow:-3px 3px 0 var(--c)}
 .ex{transform-style:preserve-3d;box-shadow:-4px 4px 0 color-mix(in srgb,var(--c) 30%,transparent)}
+
+/* ===== real-feel swipe deck ===== */
+.deckstack{position:relative;perspective:1000px;min-height:280px}
+.deckstack .card{position:relative;z-index:2;will-change:transform}
+.deckstack .card.next{position:absolute;inset:0;z-index:1;transform:scale(.955) translateY(14px);opacity:.72;pointer-events:none;box-shadow:-6px 6px 0 color-mix(in srgb,var(--purple) 55%,#000)}
+.deckstack .card.next .badge{display:none}
+.deckstack .card.dragging{transition:none}
+.deckstack .card.back{transition:transform .38s cubic-bezier(.2,1.5,.45,1)}
+.deckstack .card.gone{transition:transform .24s cubic-bezier(.2,.7,.3,1)}
+.card .badge{position:absolute;top:12px;padding:5px 12px;border:3px solid;border-radius:8px;font:700 15px/1 var(--disp);letter-spacing:.02em;opacity:0;pointer-events:none;transition:opacity .08s linear}
+.card .badge.like{inset-inline-start:12px;color:#0d7a3f;border-color:#0d7a3f;transform:rotate(-8deg);opacity:var(--pl,0)}
+.card .badge.nope{inset-inline-end:12px;color:#b3202b;border-color:#b3202b;transform:rotate(8deg);opacity:var(--pn,0)}
+:root[data-theme=dark] .card .badge.like{color:#5fe09a;border-color:#5fe09a}
+:root[data-theme=dark] .card .badge.nope{color:#ff8a8a;border-color:#ff8a8a}
