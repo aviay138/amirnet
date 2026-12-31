@@ -195,3 +195,9 @@ td.en,th.en{direction:ltr;text-align:left}
 .hist b{font-weight:700}
 
 @media print{.top,.tabs,.progress,.donebtn,.pager,.theme,.exambar{display:none}body{background:#fff}}
+
+/* audio buttons (הקראה) */
+.spk{display:inline-flex;align-items:center;gap:6px;margin:6px 0;padding:7px 12px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:14px;cursor:pointer;min-height:40px;direction:rtl}
+.spk:hover{background:var(--sun);color:#171613}
+.spk.wide{display:flex;width:100%;justify-content:center;margin-bottom:8px}
+.entry .spk{padding:4px 8px;min-height:34px;font-size:13px}

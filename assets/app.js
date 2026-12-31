@@ -257,6 +257,7 @@ function renderRun(){
   });
   w.appendChild(next);
   $('#qbox').appendChild(w);
+  wireAudio();
   window.scrollTo(0,0);
 }
 function guessType(q){
@@ -361,6 +362,7 @@ function drawQuestion(){
   $('#prevq').addEventListener('click',function(ev){ev.preventDefault();if(exam.qi>0){exam.qi--;drawQuestion()}});
   $('#nextq').addEventListener('click',function(ev){ev.preventDefault();if(exam.qi<sec.items.length-1){exam.qi++;drawQuestion()}else nextSection()});
   $$('.qdots [data-q]').forEach(function(b){b.addEventListener('click',function(){exam.qi=+b.getAttribute('data-q');drawQuestion()})});
+  wireAudio();
 }
 function nextSection(){
   clearInterval(exam.timer);
@@ -514,6 +516,52 @@ function viewAbout(){
   '<div class="mini"><a href="#/learn">להתחיל ללמוד<small>מהיחידה הראשונה</small></a><a href="#/exam">סימולציה<small>לראות איפה אתה</small></a></div>';
 }
 
+
+/* ---------- audio: הקראה של טקסט אנגלי (כמו אפשרות ההשמעה בבחינה) ---------- */
+var voice=null;
+function pickVoice(){
+  try{
+    var vs=window.speechSynthesis.getVoices()||[];
+    for(var i=0;i<vs.length;i++){var v=vs[i];if(/^en[-_]/.test(v.lang)&&/Google|Samantha|Daniel|Alex|Karen|Serena/i.test(v.name)){voice=v;return}}
+    for(var j=0;j<vs.length;j++){if(/^en/.test(vs[j].lang)){voice=vs[j];return}}
+  }catch(e){}
+}
+if(window.speechSynthesis){pickVoice();window.speechSynthesis.onvoiceschanged=pickVoice}
+function speak(text){
+  if(!window.speechSynthesis||!text)return false;
+  try{
+    window.speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(String(text).replace(/\s+/g,' ').trim());
+    u.lang='en-US';u.rate=0.92;u.pitch=1;
+    if(voice)u.voice=voice;
+    window.speechSynthesis.speak(u);
+    return true;
+  }catch(e){return false}
+}
+function spkBtn(label,getText){
+  var b=document.createElement('button');
+  b.type='button';b.className='spk';b.textContent=label||'🔊 השמע';
+  b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();speak(typeof getText==='function'?getText():getText)});
+  return b;
+}
+function wireAudio(){
+  var root=document.getElementById('main');if(!root)return;
+  var targets=root.querySelectorAll('.passage>.en, .ex>.en, .question>.en, .entry .w');
+  Array.prototype.forEach.call(targets,function(el){
+    if(el.dataset.spk)return;
+    if(el.closest('button'))return;
+    el.dataset.spk='1';
+    var b=spkBtn(el.classList.contains('w')?'🔊':'🔊 השמע',function(){return el.textContent.replace('🔊','')});
+    el.parentNode.insertBefore(b,el.nextSibling);
+  });
+  var pv=root.querySelector('.passage');
+  if(pv&&!pv.dataset.spk){pv.dataset.spk='1';
+    var pb=spkBtn('🔊 השמעת הקטע',function(){var e=pv.querySelector('.en');return e?e.textContent:''});
+    pb.className='spk wide';
+    pv.insertBefore(pb,pv.firstChild);
+  }
+}
+
 /* ---------- router ---------- */
 function route(){
   var hash=location.hash.replace(/^#/,'')||'/';
@@ -534,6 +582,7 @@ function route(){
     if(window.console)console.error(err);
   }
   if(parts[0]!=='exam'&&exam&&exam.timer)clearInterval(exam.timer);
+  wireAudio();
 }
 window.addEventListener('hashchange',route);
 document.addEventListener('DOMContentLoaded',function(){
