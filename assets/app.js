@@ -39,6 +39,8 @@ function unitById(id){for(var i=0;i<UNITS.length;i++)if(UNITS[i].id===id)return 
 function lessonById(id){for(var i=0;i<UNITS.length;i++){var u=UNITS[i];for(var j=0;j<u.lessons.length;j++)if(u.lessons[j].id===id)return {unit:u,lesson:u.lessons[j],idx:j}}return null}
 function bandColor(b){for(var i=0;i<BANDS.length;i++)if(BANDS[i].id===b)return BANDS[i].color;return '#03b2a8'}
 function allLessons(){var out=[];UNITS.forEach(function(u){u.lessons.forEach(function(l){out.push({unit:u,lesson:l})})});return out}
+var UI=window.UI,I=UI.icon;
+function stripSpk(t){return String(t||'').replace(/^🔊\s*/,'')}
 function pct(a,b){return b?Math.round(100*a/b):0}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 
@@ -76,7 +78,7 @@ function renderQuestion(q,type,opts){
     '<div class="answers"></div><p class="verdict"></p><div class="why" hidden></div>';
   var ans=$('.answers',wrap),verdict=$('.verdict',wrap),why=$('.why',wrap);
   var all=document.createElement('div');all.className='readallrow';
-  all.appendChild(spkBtn('🔊 השמעת השאלה והתשובות',function(){return fullReadText(q)}));
+  all.appendChild(spkBtn('השמעת השאלה והתשובות',function(){return fullReadText(q)}));
   wrap.insertBefore(all,verdict);
   q.a.forEach(function(text,i){
     var b=document.createElement('button');
@@ -89,6 +91,7 @@ function renderQuestion(q,type,opts){
       verdict.className='verdict '+(ok?'good':'bad');
       if(q.e){why.hidden=false;why.innerHTML='<b>למה</b>'+q.e}
       recordAnswer(q,type,ok);
+      owlReact(ok);
       if(opts.onAnswer)opts.onAnswer(ok);
       var nx=$('.next',wrap);if(nx)nx.hidden=false;
     });
@@ -104,6 +107,7 @@ function setTab(name){
   $$('.tabs a').forEach(function(a){if(a.getAttribute('data-tab')===name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
 }
 function topProgress(p){document.getElementById('bar').style.width=p+'%'}
+function showMine(){var m=document.getElementById('mine');if(m)m.textContent=doneCount()+'/'+allLessons().length}
 
 function nextLesson(){
   var all=allLessons();
@@ -112,19 +116,30 @@ function nextLesson(){
 }
 function doneCount(){return allLessons().filter(function(x){return S.done[x.lesson.id]}).length}
 
+function typeTile(href,type,label,n,unit){
+  return '<a class="tile t-'+type+'" href="'+href+'"><span class="near">'+I(type)+'</span><b class="mid">'+label+'</b><small><span>'+n+'</span> '+unit+'</small></a>';
+}
+function lessonRow(l,i){
+  var d=!!S.done[l.id],n=(l.quiz||[]).length;
+  return '<a class="lrow'+(d?' done':'')+'" href="#/lesson/'+l.id+'"><span class="lnum">'+(d?I('check'):(i+1))+'</span><b>'+esc(l.t)+'</b>'+
+    '<em class="pill '+(n?'t-practice':'t-lesson')+'">'+(n?I('practice')+n+' שאלות':'קריאה')+'</em></a>';
+}
+function bandHead(b,done,total){
+  return '<header class="bandhead"><h2>'+b.id+'</h2>'+(total?'<span class="cnt">'+done+'/'+total+' שיעורים</span><span class="meter"><i style="width:'+pct(done,total)+'%"></i></span>':'')+'</header>';
+}
 function viewHome(){
   setTab('home');
   var all=allLessons(),done=doneCount(),p=pct(done,all.length);
   topProgress(p);
-  var nx=nextLesson();
-  var h='<section class="hero hero3d"><span class="layer l1"></span><span class="layer l2"></span>'+
-    '<h1 class="logo"><span class="w1">'+
-      ['מ','ס','ל','ו','ל'].map(function(ch,i){return '<i style="--k:'+i+'">'+ch+'</i>'}).join('')+
-    '</span><span class="w2">אמירנט</span></h1>'+
+  var nx=nextLesson(),left=all.length-done,nq=EXAMS.length;
+  var qAll=0;all.forEach(function(x){qAll+=(x.lesson.quiz||[]).length});Object.keys(PRACTICE).forEach(function(t){qAll+=PRACTICE[t].length});EXAMS.forEach(function(e){e.sections.forEach(function(x){qAll+=x.items.length})});
+  var h='<section class="hero"><span class="cuts"><span class="cut c1" aria-hidden="true">a</span><span class="cut c2" aria-hidden="true">ש</span><span class="cut c3" aria-hidden="true">g</span><span class="cut c4" aria-hidden="true">ב</span><span class="cut c5" aria-hidden="true">e</span></span>'+
+    '<h1 class="logo" aria-label="מסלול אמירנט">'+UI.cubes([['מ','M'],['ס','S'],['ל','L'],['ו','U'],['ל','L']])+'<span class="plaque" aria-hidden="true">אמירנט</span></h1>'+
     '<p class="lead">מהאות הראשונה באנגלית ועד סימולציה מלאה של הבחינה. לומדים לבד, בטלפון, בקצב שלך.</p>'+
+    '<div class="guide">'+UI.owl('big','point')+'<p class="speech"><b>אוּפִי</b>'+(left?(done?'הצעד הבא שלך כבר מחכה כאן למטה. עוד '+left+' שיעורים במסלול.':'אני אוּפִי. נתחיל מהשיעור הראשון, ואחריו כל השאר יסתדרו לבד.'):'סיימת את כל השיעורים. עכשיו הזמן לסימולציה מלאה.')+'</p></div>'+
+    '<a class="resume" href="#/lesson/'+nx.lesson.id+'"><span class="play near">'+I('fwd')+'</span><span class="rt mid"><small>'+(done?'ממשיכים מאיפה שעצרת':'מתחילים כאן')+'</small><strong>'+esc(nx.lesson.t)+'</strong><small>'+esc(nx.unit.title)+' · '+done+' מתוך '+all.length+' שיעורים</small></span></a>'+
+    '<nav class="tiles" aria-label="מה יש בכל חלק">'+typeTile('#/learn','lesson','שיעור',all.length,'שיעורים')+typeTile('#/practice','practice','תרגול',qAll,'שאלות')+typeTile('#/exam','exam','מבחן',nq,'סימולציות')+typeTile('#/vocab','vocab','אוצר מילים',VOCAB.length,'מילים')+'</nav>'+
     '<ul class="facts"><li>23 שאלות · 39 דקות</li><li>ציון 50–150</li><li>פטור מ־134</li><li>7–8 פרקים</li></ul>'+
-    '<div class="legend"><span class="lg lg-lesson">שיעור</span><span class="lg lg-quiz">תרגול</span><span class="lg lg-exam">מבחן</span><span class="lg lg-vocab">אוצר מילים</span><span class="lg-note">מה יש בכל חלק</span></div>'+
-    '<a class="resume" href="#/lesson/'+nx.lesson.id+'"><small>'+(done?'ממשיכים מאיפה שעצרת':'מתחילים כאן')+'</small><strong>'+esc(nx.lesson.t)+'</strong><small>'+esc(nx.unit.title)+' · '+done+' מתוך '+all.length+' שיעורים</small></a>'+
     '<button class="install" id="install" type="button">להוסיף למסך הבית</button>'+
     '<div class="installhelp" id="ih" hidden></div>'+
     '</section>';
@@ -132,36 +147,38 @@ function viewHome(){
     var units=UNITS.filter(function(u){return u.band===b.id});
     if(!units.length)return;
     var ud=0,ul=0;units.forEach(function(u){u.lessons.forEach(function(l){ul++;if(S.done[l.id])ud++})});
-    h+='<section class="band" style="--c:'+b.color+'"><div class="bandhead"><h2>'+b.id+'</h2><span class="cnt">'+ud+'/'+ul+' שיעורים</span></div><p class="bandnote">'+b.note+'</p><div class="units">';
+    h+='<section class="band">'+bandHead(b,ud,ul)+'<p class="bandnote">'+b.note+'</p><ol class="path">';
     units.forEach(function(u){
-      var qc=0;u.lessons.forEach(function(l){qc+=(l.quiz||[]).length});
-      h+='<article class="unitcard acc"><button class="uhead" type="button" aria-expanded="false"><span class="num">יחידה '+u.num+'</span><h3>'+esc(u.title)+'</h3><p>'+esc(u.sub||'')+'</p><span class="umeta">'+u.lessons.length+' שיעורים · '+qc+' שאלות · '+esc(u.min||'')+' דק׳<i class="chev" aria-hidden="true">▾</i></span></button><div class="ubody" hidden><ol>';
-      u.lessons.forEach(function(l,i){
-        h+='<li class="'+(S.done[l.id]?'done':'')+'"><a href="#/lesson/'+l.id+'"><span>'+(S.done[l.id]?'✓':(i+1))+'</span><b>'+esc(l.t)+'</b><em class="badge">'+(l.quiz&&l.quiz.length?l.quiz.length+' שאלות':'קריאה')+'</em></a></li>';
-      });
-      h+='</ol><a class="uopen" href="#/unit/'+u.id+'">פתח את היחידה →</a></div></article>';
+      var qc=0,dn=0;u.lessons.forEach(function(l){qc+=(l.quiz||[]).length;if(S.done[l.id])dn++});
+      var full=dn===u.lessons.length,now=u.id===nx.unit.id&&left>0;
+      h+='<li class="step rise'+(full?' full':'')+(now?' now':'')+'"><span class="coin" style="--p:'+pct(dn,u.lessons.length)+'"><i><span class="sr">יחידה </span>'+(full?I('check'):u.num)+'</i></span>'+
+        '<article class="unitcard" data-u="'+u.id+'"><button class="uhead" type="button" aria-expanded="false">'+(now?'<em class="here">אתה כאן</em>':'')+
+        '<h3>'+esc(u.title)+'</h3><p>'+esc(u.sub||'')+'</p><span class="umeta"><span class="pill t-lesson">'+I('lesson')+u.lessons.length+' שיעורים</span><span class="pill t-practice">'+I('practice')+qc+' שאלות</span><span class="mins">'+esc(u.min||'')+' דק׳</span></span><span class="chev">'+I('down')+'</span></button>'+
+        '<div class="ubody"><div class="fold"><div class="sheet">';
+      u.lessons.forEach(function(l,i){h+=lessonRow(l,i)});
+      h+='<a class="uopen" href="#/unit/'+u.id+'">פתח את היחידה'+I('fwd')+'</a></div></div></div></article></li>';
     });
-    h+='</div></section>';
+    h+='</ol></section>';
   });
-  h+='<section class="band" style="--c:#171613"><div class="bandhead"><h2>הבחינה</h2></div><p class="bandnote">מה בדיוק קורה שם, כמה זה שווה, ואיך מתרגלים. כל הפרטים הרשמיים ממאל״ו.</p><div class="mini"><a href="#/about">מבנה הבחינה<small>פרקים, זמנים, ציונים</small></a><a href="#/exam">סימולציות<small>3 מבחנים מלאים</small></a><a href="#/practice">תרגול ממוקד<small>לפי סוג שאלה</small></a><a href="#/vocab">אוצר מילים<small>'+VOCAB.length+' מילים</small></a></div></section>';
+  h+='<section class="band last"><header class="bandhead"><h2>הבחינה</h2></header><p class="bandnote">מה בדיוק קורה שם, כמה זה שווה, ואיך מתרגלים. כל הפרטים הרשמיים ממאל״ו.</p><div class="mini"><a class="t-ink" href="#/about">מבנה הבחינה<small>פרקים, זמנים, ציונים</small></a><a class="t-exam" href="#/exam">סימולציות<small>3 מבחנים מלאים</small></a><a class="t-practice" href="#/practice">תרגול ממוקד<small>לפי סוג שאלה</small></a><a class="t-vocab" href="#/vocab">אוצר מילים<small>'+VOCAB.length+' מילים</small></a></div></section>';
   h+='<footer><span>מסלול אמירנט</span><span>תוכן מקורי, לא מועתק מחומרי קורסים</span><a href="#/about">מקורות ומידע על הבחינה</a></footer>';
   main.innerHTML=h;
   wireInstall();
-  owlSay('הצעד הבא שלך: '+nx.lesson.t+' ('+nx.unit.title+'). עוד '+(all.length-done)+' שיעורים במסלול.','home');
 }
 
 function viewLearn(){
   setTab('learn');
   topProgress(pct(doneCount(),allLessons().length));
-  var h='<h1>הלימוד</h1><p class="lead">'+allLessons().length+' שיעורים ב־'+UNITS.length+' יחידות, מהבסיס ועד סוגי השאלות של אמירנט. כל שיעור קצר, עם דוגמאות ותרגול בסוף.</p>';
+  var h='<h1 class="ph t-lesson">'+I('lesson')+'הלימוד</h1><p class="lead">'+allLessons().length+' שיעורים ב־'+UNITS.length+' יחידות, מהבסיס ועד סוגי השאלות של אמירנט. כל שיעור קצר, עם דוגמאות ותרגול בסוף.</p>';
   BANDS.forEach(function(b){
     var units=UNITS.filter(function(u){return u.band===b.id});
     if(!units.length)return;
-    h+='<section class="band" style="--c:'+b.color+'"><div class="bandhead"><h2>'+b.id+'</h2></div><div class="lessonlist">';
+    var d=0,n=0;units.forEach(function(u){u.lessons.forEach(function(l){n++;if(S.done[l.id])d++})});
+    h+='<section class="band">'+bandHead(b,d,n)+'<div class="shelf">';
     units.forEach(function(u){
-      u.lessons.forEach(function(l,i){
-        h+='<a class="lessoncard '+(S.done[l.id]?'done':'')+'" href="#/lesson/'+l.id+'"><span>'+(S.done[l.id]?'✓':(i+1))+'</span><div>'+esc(l.t)+'<small>'+esc(u.title)+' · '+u.num+'</small></div></a>';
-      });
+      h+='<div class="rise"><article class="unitblock"><h3><a href="#/unit/'+u.id+'"><span class="unum"><span class="sr">יחידה </span>'+u.num+'</span>'+esc(u.title)+I('fwd')+'</a></h3>';
+      u.lessons.forEach(function(l,i){h+=lessonRow(l,i)});
+      h+='</article></div>';
     });
     h+='</div></section>';
   });
@@ -171,18 +188,17 @@ function viewLearn(){
 function viewUnit(id){
   setTab('learn');
   var u=unitById(id);if(!u)return viewLearn();
-  var c=bandColor(u.band);
   topProgress(pct(doneCount(),allLessons().length));
-  var h='<section class="banner" style="--c:'+c+'"><p class="kicker">'+esc(u.band)+' · יחידה '+u.num+'</p><h1>'+esc(u.title)+'</h1><p>'+esc(u.sub||'')+'</p></section>';
-  if(u.goal)h+='<div class="key"><h3>בסוף היחידה תדע</h3><p style="margin:0">'+esc(u.goal)+'</p></div>';
+  var h='<section class="banner t-lesson">'+I('lesson')+'<p class="kicker">'+esc(u.band)+' · יחידה '+u.num+'</p><h1>'+esc(u.title)+'</h1><p>'+esc(u.sub||'')+'</p></section>';
   var qn=0;u.lessons.forEach(function(l){qn+=(l.quiz||[]).length});
-  h+='<div class="unitsum"><span><b>'+u.lessons.length+'</b> שיעורים</span><span><b>'+qn+'</b> שאלות תרגול</span><span><b>'+esc(u.min||'—')+'</b> דקות</span></div>';
+  h+='<div class="unitsum"><span><b>'+u.lessons.length+'</b> שיעורים</span><span class="t-practice"><b>'+qn+'</b> שאלות תרגול</span><span class="t-ink"><b>'+esc(u.min||'—')+'</b> דקות</span></div>';
+  if(u.goal)h+='<div class="key"><h3>בסוף היחידה תדע</h3><p>'+esc(u.goal)+'</p></div>';
   h+='<h2 class="sechead">השיעורים ביחידה</h2><div class="lessonlist">';
   u.lessons.forEach(function(l,i){
-    h+='<a class="lessoncard '+(S.done[l.id]?'done':'')+'" href="#/lesson/'+l.id+'"><span>'+(S.done[l.id]?'✓':(i+1))+'</span><div><em class="tag">שיעור</em>'+esc(l.t)+'<small>'+esc(l.min||'')+' דקות קריאה'+(l.quiz&&l.quiz.length?' · '+l.quiz.length+' שאלות':'')+'</small></div></a>';
+    h+='<a class="lessoncard t-lesson '+(S.done[l.id]?'done':'')+'" href="#/lesson/'+l.id+'"><span class="lnum near">'+(S.done[l.id]?I('check'):(i+1))+'</span><div><em class="tag">שיעור</em>'+esc(l.t)+'<small>'+esc(l.min||'')+' דקות קריאה'+(l.quiz&&l.quiz.length?' · '+l.quiz.length+' שאלות':'')+'</small></div>'+I('fwd')+'</a>';
   });
   h+='</div>';
-  h+='<div class="pager"><a href="#/learn">← כל היחידות</a>'+(u.lessons[0]?'<a href="#/lesson/'+u.lessons[0].id+'">מתחילים →</a>':'')+'</div>';
+  h+='<div class="pager"><a href="#/learn">'+I('back')+'כל היחידות</a>'+(u.lessons[0]?'<a class="fwd" href="#/lesson/'+u.lessons[0].id+'">מתחילים'+I('fwd')+'</a>':'')+'</div>';
   main.innerHTML=h;
   main.insertAdjacentHTML('beforeend','<footer><span>יחידה '+u.num+' · '+esc(u.title)+'</span></footer>');
 }
@@ -190,21 +206,21 @@ function viewUnit(id){
 function viewLesson(id){
   setTab('learn');
   var found=lessonById(id);if(!found)return viewLearn();
-  var u=found.unit,l=found.lesson,c=bandColor(u.band);
+  var u=found.unit,l=found.lesson;
   var all=allLessons(),pos=-1;
   for(var i=0;i<all.length;i++)if(all[i].lesson.id===id)pos=i;
   var prev=pos>0?all[pos-1]:null,nxt=pos<all.length-1?all[pos+1]:null;
   topProgress(pct(pos,all.length));
-  var h='<section class="banner" style="--c:'+c+'"><p class="kicker">'+esc(u.band)+' · יחידה '+u.num+' · שיעור '+(found.idx+1)+'</p><h1>'+esc(l.t)+'</h1><p>'+esc(u.title)+'</p></section>';
+  var h='<section class="banner t-lesson">'+I('lesson')+'<p class="kicker">'+esc(u.band)+' · יחידה '+u.num+' · שיעור '+(found.idx+1)+'</p><h1>'+esc(l.t)+'</h1><p>'+esc(u.title)+'</p></section>';
   h+='<article class="read">'+(l.body||'')+'</article>';
   if(l.key&&l.key.length){
     h+='<h2 class="sechead sechead-key">סיכום השיעור</h2><div class="key"><h3>מה לזכור</h3><ul>'+l.key.map(function(k){return '<li>'+k+'</li>'}).join('')+'</ul></div>';
   }
   if(l.quiz&&l.quiz.length){
-    h+='<h2 class="sechead sechead-quiz">תרגול · '+l.quiz.length+' שאלות</h2><p class="lead">אם טעית, ההסבר יופיע מיד.</p><button class="startquiz" id="startquiz" type="button">התחל תרגול · '+l.quiz.length+' שאלות</button><div id="lessonquiz" hidden></div>';
+    h+='<section class="t-practice quizzone"><h2 class="sechead sechead-quiz">'+I('practice')+'תרגול · '+l.quiz.length+' שאלות</h2><p class="lead">אם טעית, ההסבר יופיע מיד.</p><button class="startquiz" id="startquiz" type="button">התחל תרגול · '+l.quiz.length+' שאלות</button><div id="lessonquiz" hidden></div></section>';
   }
-  h+='<button class="donebtn" id="done" type="button" aria-pressed="'+(S.done[id]?'true':'false')+'">'+(S.done[id]?'✓ השיעור הושלם':'סמן כהשלמתי')+'</button>';
-  h+='<div class="pager">'+(prev?'<a href="#/lesson/'+prev.lesson.id+'">← הקודם</a>':'<a href="#/learn">← כל היחידות</a>')+(nxt?'<a href="#/lesson/'+nxt.lesson.id+'">הבא →</a>':'<a href="#/practice">לתרגול →</a>')+'</div>';
+  h+='<button class="donebtn" id="done" type="button" aria-pressed="'+(S.done[id]?'true':'false')+'">'+(S.done[id]?I('check')+'השיעור הושלם':'סמן כהשלמתי')+'</button>';
+  h+='<div class="pager">'+(prev?'<a href="#/lesson/'+prev.lesson.id+'">'+I('back')+'הקודם</a>':'<a href="#/learn">'+I('back')+'כל היחידות</a>')+(nxt?'<a class="fwd" href="#/lesson/'+nxt.lesson.id+'">הבא'+I('fwd')+'</a>':'<a class="fwd" href="#/practice">לתרגול'+I('fwd')+'</a>')+'</div>';
   h+='<footer><span>'+esc(u.title)+'</span></footer>';
   main.innerHTML=h;
   if(l.quiz&&l.quiz.length){
@@ -219,14 +235,14 @@ function viewLesson(id){
         });
         box.dataset.built='1';
       }
-      box.hidden=false;sq.hidden=true;wireTilt();
+      box.hidden=false;sq.hidden=true;wireAudio();UI.turn(box);UI.say(OWL_TIPS.quiz,{pop:true,mood:'hello'});
     });
   }
   $('#done').addEventListener('click',function(){
     var b=this;
     if(S.done[id]){delete S.done[id];b.textContent='סמן כהשלמתי';b.setAttribute('aria-pressed','false')}
-    else{S.done[id]=today();b.textContent='✓ השיעור הושלם';b.setAttribute('aria-pressed','true');touchDay();celebrate()}
-    save();
+    else{S.done[id]=today();b.innerHTML=I('check')+'השיעור הושלם';b.setAttribute('aria-pressed','true');touchDay();celebrate()}
+    save();showMine();
   });
 }
 
@@ -244,7 +260,7 @@ function viewPractice(){
   setTab('practice');
   topProgress(pct(doneCount(),allLessons().length));
   var counts={};Object.keys(PRACTICE).forEach(function(t){counts[t]=(PRACTICE[t]||[]).length});
-  var h='<h1>תרגול</h1><p class="lead">בוחרים סוג שאלה ומספר שאלות. כל שאלה מגיעה עם הסבר בעברית, והטעויות נשמרות לתרגול חוזר.</p>';
+  var h='<h1 class="ph t-practice">'+I('practice')+'תרגול</h1><p class="lead">בוחרים סוג שאלה ומספר שאלות. כל שאלה מגיעה עם הסבר בעברית, והטעויות נשמרות לתרגול חוזר.</p>';
   h+='<div class="panel"><div class="fieldhead"><span class="label">סוג השאלות</span></div><div class="chips" id="types">';
   Object.keys(TYPES).forEach(function(t,i){
     h+='<label class="chip"><input type="radio" name="type" value="'+t+'"'+(i===0?' checked':'')+'><span>'+TYPES[t].he+' ('+(counts[t]||0)+')</span></label>';
@@ -254,7 +270,7 @@ function viewPractice(){
   h+='</div><div class="fieldhead"><span class="label">כמה שאלות</span></div><div class="chips" id="counts">';
   [5,10,20].forEach(function(n,i){h+='<label class="chip"><input type="radio" name="n" value="'+n+'"'+(i===1?' checked':'')+'><span>'+n+'</span></label>'});
   h+='</div><button class="startbtn" id="start" type="button">מתחילים</button></div>';
-  h+='<div class="mini"><a href="#/exam">סימולציה מלאה<small>23 שאלות עם טיימר</small></a><a href="#/vocab">אוצר מילים<small>'+VOCAB.length+' מילים עם כרטיסיות</small></a></div>';
+  h+='<div class="mini"><a class="t-exam" href="#/exam">סימולציה מלאה<small>23 שאלות עם טיימר</small></a><a class="t-vocab" href="#/vocab">אוצר מילים<small>'+VOCAB.length+' מילים עם כרטיסיות</small></a></div>';
   main.innerHTML=h;
   $('#start').addEventListener('click',function(){
     var t=$('input[name=type]:checked').value,n=+$('input[name=n]:checked').value;
@@ -269,8 +285,8 @@ function renderRun(){
   var q=run.pool[run.i];
   var type=(run.type==='mixed'||run.type==='wrong')?guessType(q):run.type;
   topProgress(pct(run.i,run.pool.length));
-  main.innerHTML='<section class="banner" style="--c:#03b2a8"><p class="kicker">תרגול · '+(TYPES[type]?TYPES[type].he:'מעורב')+'</p><h1>שאלה '+(run.i+1)+' מתוך '+run.pool.length+'</h1><p>נכון עד עכשיו: '+run.right+'</p></section>'+
-    '<div class="bar"><i style="width:'+pct(run.i,run.pool.length)+'%"></i></div><div id="qbox"></div>';
+  main.innerHTML='<section class="banner slim t-practice">'+I('practice')+'<p class="kicker">תרגול · '+(TYPES[type]?TYPES[type].he:'מעורב')+'</p><h1>שאלה '+(run.i+1)+' מתוך '+run.pool.length+'</h1><p>נכון עד עכשיו: '+run.right+'</p></section>'+
+    '<div class="bar t-practice"><i style="width:'+pct(run.i,run.pool.length)+'%"></i></div><div id="qbox" class="t-practice"></div>';
   var w=renderQuestion(q,type,{onAnswer:function(ok){if(ok)run.right++}});
   $('.qnum',w).textContent=(run.i+1)+'/'+run.pool.length;
   var next=document.createElement('button');
@@ -282,8 +298,8 @@ function renderRun(){
   });
   w.appendChild(next);
   $('#qbox').appendChild(w);
-  wireAudio();wireTilt();owlFor();
-  window.scrollTo(0,0);
+  wireAudio();UI.wire();UI.turn(w);
+  window.scrollTo({top:0,behavior:'instant'});
 }
 function guessType(q){
   if(q.p||q.pid)return 'rc';
@@ -296,10 +312,12 @@ function finishRun(){
   setTab('practice');
   var p=pct(run.right,run.pool.length);
   topProgress(100);
-  main.innerHTML='<section class="banner" style="--c:#03b2a8"><p class="kicker">סוף התרגול</p><h1>'+run.right+' מתוך '+run.pool.length+'</h1><p>'+p+'% נכונות</p></section>'+
-    '<div class="result">'+p+'%</div>'+
+  main.innerHTML='<section class="banner t-practice">'+I('practice')+'<p class="kicker">סוף התרגול</p><h1>'+run.right+' מתוך '+run.pool.length+'</h1><p>'+p+'% נכונות</p></section>'+
+    '<div class="result t-practice">'+p+'%</div>'+
     '<p class="lead">'+(p>=80?'יפה מאוד. אפשר להעלות רמה: תרגול מסוג אחר או סימולציה מלאה.':p>=60?'בסדר. כדאי לחזור על ההסברים של השאלות שטעית בהן, ואז לתרגל שוב.':'כדאי לחזור ליחידות הרלוונטיות לפני עוד תרגול. כל טעות שמורה ב״הטעויות שלי״.')+'</p>'+
-    '<div class="mini"><a href="#/practice">עוד תרגול<small>לפי סוג</small></a><a href="#/exam">סימולציה<small>בתנאי בחינה</small></a><a href="#/learn">ליחידות<small>לחזור על החומר</small></a></div>';
+    '<div class="mini"><a class="t-practice" href="#/practice">עוד תרגול<small>לפי סוג</small></a><a class="t-exam" href="#/exam">סימולציה<small>בתנאי בחינה</small></a><a class="t-lesson" href="#/learn">ליחידות<small>לחזור על החומר</small></a></div>';
+  window.scrollTo({top:0,behavior:'instant'});UI.wire();UI.turn(main);
+  if(p>=80){UI.confetti();UI.say(OWL_TIPS.runGood,{pop:true,mood:'happy'})}else UI.say(OWL_TIPS.runMore,{pop:true,mood:'hello'});
 }
 
 /* ---------- exam ---------- */
@@ -307,7 +325,7 @@ var exam=null;
 function viewExam(){
   setTab('exam');
   topProgress(pct(doneCount(),allLessons().length));
-  var h='<h1>מבחן</h1><p class="lead">סימולציה בתנאי הבחינה: פרק אחר פרק, טיימר לכל פרק, ואין חזרה לפרק שהסתיים. בסוף תקבל ציון מוערך ופירוט לפי סוג שאלה.</p>';
+  var h='<h1 class="ph t-exam">'+I('exam')+'מבחן</h1><p class="lead">סימולציה בתנאי הבחינה: פרק אחר פרק, טיימר לכל פרק, ואין חזרה לפרק שהסתיים. בסוף תקבל ציון מוערך ופירוט לפי סוג שאלה.</p>';
   h+='<div class="panel"><div class="fieldhead"><span class="label">מה קורה בבחינה</span></div><div class="table"><table><thead><tr><th>פרק</th><th>סוג</th><th>שאלות</th><th>זמן</th></tr></thead><tbody>'+
     '<tr><td>1</td><td>השלמת משפטים</td><td>4</td><td>4 דק׳</td></tr>'+
     '<tr><td>2</td><td>השלמת משפטים</td><td>4</td><td>4 דק׳</td></tr>'+
@@ -316,11 +334,11 @@ function viewExam(){
     '<tr><td>5</td><td>ניסוח מחדש</td><td>3</td><td>6 דק׳</td></tr>'+
     '<tr><td>6</td><td>השלמת משפטים</td><td>4</td><td>4 דק׳</td></tr>'+
     '<tr><td>7</td><td>פרק ניסיוני</td><td>4–5</td><td>3–7 דק׳</td></tr>'+
-    '</tbody></table></div><p class="lead" style="font-size:14px">הפרק הניסיוני לא מוריד מהציון ותשובה נכונה בו יכולה להוסיף עד 2 נקודות.</p></div>';
+    '</tbody></table></div><p class="lead sm">הפרק הניסיוני לא מוריד מהציון ותשובה נכונה בו יכולה להוסיף עד 2 נקודות.</p></div>';
   h+='<div class="lessonlist">';
   EXAMS.forEach(function(e){
     var last=null;S.exams.slice().reverse().forEach(function(r){if(!last&&r.id===e.id)last=r});
-    h+='<a class="lessoncard" href="#/exam/'+e.id+'"><span>▶</span><div>'+esc(e.name)+'<small>'+esc(e.note||'')+(last?' · ניסיון אחרון: '+last.score:'')+'</small></div></a>';
+    h+='<a class="lessoncard t-exam" href="#/exam/'+e.id+'"><span class="lnum near">'+I('exam')+'</span><div>'+esc(e.name)+'<small>'+esc(e.note||'')+(last?' · ניסיון אחרון: '+last.score:'')+'</small></div>'+I('fwd')+'</a>';
   });
   h+='</div>';
   if(S.exams.length){
@@ -342,7 +360,7 @@ function renderExamSection(fresh){
   if(fresh)exam.qi=0;
   setTab('exam');
   var total=exam.def.sections.length;
-  var h='<div class="exambar"><div><div class="clock" id="clock">'+fmt(exam.left)+'</div><div class="sec">פרק '+(exam.si+1)+' מתוך '+total+' · '+esc(sec.title)+'</div></div><button type="button" class="exambar-spk" id="readall">🔊 הקראה</button><div class="sec">'+(exam.si+1)+'/'+total+'</div></div>';
+  var h='<div class="exambar"><div><div class="clock" id="clock">'+fmt(exam.left)+'</div><div class="sec">פרק '+(exam.si+1)+' מתוך '+total+' · '+esc(sec.title)+'</div></div><button type="button" class="exambar-spk" id="readall">'+I('sound')+'הקראה</button><div class="sec">'+(exam.si+1)+'/'+total+'</div></div>';
   h+='<div id="secbody"></div>';
   main.innerHTML=h;
   drawQuestion();
@@ -383,7 +401,7 @@ function drawQuestion(){
   });
   $('#qbox').appendChild(w);
   var nav=document.createElement('div');nav.className='pager';
-  nav.innerHTML='<a href="#" id="prevq">← הקודמת</a><a href="#" id="nextq">'+(exam.qi<sec.items.length-1?'הבאה →':'סוף הפרק →')+'</a>';
+  nav.innerHTML='<a href="#" id="prevq">'+I('back')+'הקודמת</a><a class="fwd" href="#" id="nextq">'+(exam.qi<sec.items.length-1?'הבאה':'סוף הפרק')+I('fwd')+'</a>';
   $('#qbox').appendChild(nav);
   $('#prevq').addEventListener('click',function(ev){ev.preventDefault();if(exam.qi>0){exam.qi--;drawQuestion()}});
   $('#nextq').addEventListener('click',function(ev){ev.preventDefault();if(exam.qi<sec.items.length-1){exam.qi++;drawQuestion()}else nextSection()});
@@ -394,7 +412,7 @@ function drawQuestion(){
     var txt=(sc.passage?(sc.passage+' . '):'')+fullReadText(qq);
     speak(txt);
   });
-  wireAudio();wireTilt();owlFor();
+  wireAudio();UI.wire();
 }
 function nextSection(){
   clearInterval(exam.timer);
@@ -402,7 +420,7 @@ function nextSection(){
     exam.si++;exam.qi=0;
     var sec=exam.def.sections[exam.si];
     renderExamSection(true);
-    window.scrollTo(0,0);
+    window.scrollTo({top:0,behavior:'instant'});UI.turn($('#secbody'));
   }else finishExam();
 }
 function finishExam(){
@@ -421,15 +439,15 @@ function finishExam(){
   var rec={id:exam.def.id,name:exam.def.name,date:new Date().toLocaleDateString('he-IL'),score:score,right:right,total:total};
   S.exams.push(rec);if(S.exams.length>40)S.exams=S.exams.slice(-40);touchDay();save();celebrate();
   topProgress(100);
-  var h='<section class="banner" style="--c:#c4164d"><p class="kicker">סוף הסימולציה</p><h1>'+right+' מתוך '+total+'</h1><p>ציון מוערך: '+score+'</p></section>';
-  h+='<div class="result">'+score+'</div><p class="lead">הערכה גסה: 50 + 100 × (אחוז הנכונות)^0.85. הציון האמיתי נקבע על ידי מאל״ו, בבחינה אדפטיבית.</p>';
+  var h='<section class="banner t-exam">'+I('exam')+'<p class="kicker">סוף הסימולציה</p><h1>'+right+' מתוך '+total+'</h1><p>ציון מוערך: '+score+'</p></section>';
+  h+='<div class="result t-exam">'+score+'</div><p class="lead">הערכה גסה: 50 + 100 × (אחוז הנכונות)^0.85. הציון האמיתי נקבע על ידי מאל״ו, בבחינה אדפטיבית.</p>';
   h+='<div class="table"><table><thead><tr><th>סוג שאלה</th><th>נכון</th><th>אחוז</th></tr></thead><tbody>';
   Object.keys(byType).forEach(function(t){var b=byType[t];h+='<tr><td>'+TYPES[t].he+'</td><td>'+b.ok+'/'+b.n+'</td><td>'+pct(b.ok,b.n)+'%</td></tr>'});
   h+='</tbody></table></div>';
   h+='<div class="tip"><strong>מה עכשיו</strong>'+(score>=134?'אתה בטווח הפטור. שווה עוד סימולציה אחת כדי לראות יציבות.':score>=120?'אתה קרוב. הפרש של 2–3 תשובות נכונות מפריד בינך לבין הפטור. תרגול ממוקד בסוג החלש ביותר יעזור.':'כדאי לחזור ליחידות של הסוג החלש, ואז סימולציה נוספת.')+'</div>';
-  h+='<div class="mini"><a href="#/exam">סימולציה נוספת<small>עוד ניסיון</small></a><a href="#/practice">תרגול ממוקד<small>לפי סוג</small></a><a href="#/progress">ההתקדמות שלי<small>מה כבר עשיתי</small></a></div>';
+  h+='<div class="mini"><a class="t-exam" href="#/exam">סימולציה נוספת<small>עוד ניסיון</small></a><a class="t-practice" href="#/practice">תרגול ממוקד<small>לפי סוג</small></a><a class="t-ink" href="#/progress">ההתקדמות שלי<small>מה כבר עשיתי</small></a></div>';
   main.innerHTML=h;
-  window.scrollTo(0,0);
+  window.scrollTo({top:0,behavior:'instant'});UI.wire();
 }
 
 /* ---------- vocab ---------- */
@@ -437,16 +455,16 @@ var vocabState={q:'',letter:'',mode:'list'};
 function viewVocab(){
   setTab('vocab');
   topProgress(pct(doneCount(),allLessons().length));
-  var h='<h1>אוצר מילים</h1><p class="lead">'+VOCAB.length+' מילים שמופיעות שוב ושוב באמירנט ובטקסטים אקדמיים. אפשר לחפש, לסנן לפי אות, או לתרגל בכרטיסיות.</p>';
+  var h='<h1 class="ph t-vocab">'+I('vocab')+'אוצר מילים</h1><p class="lead">'+VOCAB.length+' מילים שמופיעות שוב ושוב באמירנט ובטקסטים אקדמיים. אפשר לחפש, לסנן לפי אות, או לתרגל בכרטיסיות.</p>';
+  h+='<div class="modes t-vocab"><button type="button" class="modebtn main" id="swipebtn">'+'<span class="near">'+I('vocab')+'</span>מצב החלקה</button><button type="button" class="modebtn" id="cards">'+'<span class="near">'+I('flip')+'</span>כרטיסיות (20)</button></div>';
   h+='<input class="search" id="vq" type="search" placeholder="חיפוש מילה או תרגום" value="'+esc(vocabState.q)+'">';
   h+='<div class="letters" id="letters"><button type="button" data-l="" aria-pressed="'+(vocabState.letter===''?'true':'false')+'">הכל</button>';
   'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(function(ch){h+='<button type="button" data-l="'+ch+'" aria-pressed="'+(vocabState.letter===ch?'true':'false')+'">'+ch+'</button>'});
   h+='</div>';
-  h+='<div class="row2"><button type="button" id="cards">כרטיסיות (20)</button><button type="button" id="swipebtn">מצב החלקה</button></div>';
   h+='<div id="vlist"></div>';
   main.innerHTML=h;
   $('#vq').addEventListener('input',function(){vocabState.q=this.value;drawVocab()});
-  $$('#letters button').forEach(function(b){b.addEventListener('click',function(){vocabState.letter=b.getAttribute('data-l');viewVocab()})});
+  $$('#letters button').forEach(function(b){b.addEventListener('click',function(){vocabState.letter=b.getAttribute('data-l');$$('#letters button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});drawVocab()})});
   $('#cards').addEventListener('click',function(){flashcards(filteredVocab(),20)});
   $('#swipebtn').addEventListener('click',function(){deck=null;location.hash='#/swipe'});
   drawVocab();
@@ -464,15 +482,16 @@ function drawVocab(){
   if(!list.length){box.innerHTML='<p class="lead">לא נמצאו מילים.</p>';return}
   var byLetter={};
   list.forEach(function(v){var c=v.w[0].toUpperCase();(byLetter[c]=byLetter[c]||[]).push(v)});
-  var h='<p class="lead" style="font-size:14px">'+list.length+' מילים</p>';
+  var h='<p class="lead sm">'+list.length+' מילים</p>';
   Object.keys(byLetter).sort().forEach(function(c){
-    h+='<h2 style="font-size:34px">'+c+'</h2>';
+    h+='<h2 class="lt">'+c+'</h2>';
     byLetter[c].forEach(function(v){
       h+='<div class="entry"><div class="w">'+esc(v.w)+(v.pos?'<small>'+esc(v.pos)+'</small>':'')+'</div><div class="he">'+esc(v.he)+'</div>'+
         (v.ex?'<div class="exs">'+esc(v.ex)+'</div>':'')+'<div class="lvl">'+['','A1','A2','B1','B2'][v.lvl||2]+'</div></div>';
     });
   });
   box.innerHTML=h;
+  wireAudio();
 }
 function flashcards(pool,n){
   var cards=shuffle(pool).slice(0,n||20);
@@ -480,13 +499,14 @@ function flashcards(pool,n){
   var i=0,flipped=false;
   function draw(){
     var v=cards[i];
-    main.innerHTML='<section class="banner" style="--c:#03b2a8"><p class="kicker">כרטיסיות</p><h1>'+(i+1)+' / '+cards.length+'</h1><p>הקש על הכרטיס כדי להפוך</p></section>'+
-      '<div class="flash" id="flash">'+(flipped?'<div class="back">'+esc(v.he)+(v.ex?'<small>'+esc(v.ex)+'</small>':'')+'</div>':'<div class="front">'+esc(v.w)+'</div>')+'</div>'+
-      '<div class="row2"><button type="button" id="prev">הקודם</button><button type="button" id="next">הבא</button></div>'+
-      '<div class="pager"><a href="#/vocab">← לאוצר המילים</a></div>';
-    $('#flash').addEventListener('click',function(){flipped=!flipped;draw()});
-    $('#next').addEventListener('click',function(){if(i<cards.length-1){i++;flipped=false;draw()}else viewVocab()});
-    $('#prev').addEventListener('click',function(){if(i>0){i--;flipped=false;draw()}});
+    main.innerHTML='<section class="banner slim t-vocab">'+I('vocab')+'<p class="kicker">כרטיסיות</p><h1>'+(i+1)+' / '+cards.length+'</h1><p>הקש על הכרטיס כדי להפוך</p></section>'+
+      '<div class="stage t-vocab"><button type="button" class="card tapcard" id="flash"><span class="inner"><span class="face front"><span class="cw">'+esc(v.w)+'</span></span><span class="face backf"><span class="che">'+esc(v.he)+'</span>'+(v.ex?'<span class="cex">'+esc(v.ex)+'</span>':'')+'</span></span></button></div>'+
+      '<div class="row2"><button type="button" id="prev">'+I('back')+'הקודם</button><button type="button" id="next">הבא'+I('fwd')+'</button></div>'+
+      '<div class="pager"><a href="#/vocab" id="tovocab">'+I('back')+'לאוצר המילים</a></div>';
+    $('#flash').addEventListener('click',function(){flipped=!flipped;this.classList.toggle('flipped',flipped)});
+    $('#next').addEventListener('click',function(){if(i<cards.length-1){i++;flipped=false;draw();UI.turn($('.stage'))}else{viewVocab();UI.wire()}});
+    $('#prev').addEventListener('click',function(){if(i>0){i--;flipped=false;draw();UI.turn($('.stage'))}});
+    $('#tovocab').addEventListener('click',function(e){e.preventDefault();viewVocab();UI.wire()});
   }
   draw();
 }
@@ -494,24 +514,7 @@ function flashcards(pool,n){
 
 
 
-/* ---------- אוּפִי: העוזר האישי ---------- */
-var OWL_SVG='<svg viewBox="0 0 120 120" aria-hidden="true">'+
- '<defs><linearGradient id="ob" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fd6cb"/><stop offset="1" stop-color="#029b93"/></linearGradient>'+
- '<radialGradient id="belly" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fdfbf3"/><stop offset="1" stop-color="#e7e2d2"/></radialGradient></defs>'+
- '<g stroke="#171613" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">'+
- '<path d="M18 92c0-26 19-46 42-46s42 20 42 46c0 12-8 20-18 20H36c-10 0-18-8-18-20z" fill="url(#ob)"/>'+
- '<path d="M30 62c-8 4-12 14-10 24 2 8 8 12 14 10z" fill="#029b93"/>'+
- '<path d="M90 62c8 4 12 14 10 24-2 8-8 12-14 10z" fill="#029b93"/>'+
- '<path d="M28 44l10-18 12 14z" fill="#ffc62b"/><path d="M92 44L82 26 70 40z" fill="#ffc62b"/>'+
- '<ellipse cx="60" cy="86" rx="22" ry="18" fill="url(#belly)" stroke="none"/>'+
- '<circle class="eyew" cx="46" cy="56" r="15" fill="#fdfbf3"/><circle class="eyew" cx="74" cy="56" r="15" fill="#fdfbf3"/>'+
- '<circle class="pupil" cx="47" cy="57" r="6.5" fill="#171613" stroke="none"/><circle class="pupil" cx="75" cy="57" r="6.5" fill="#171613" stroke="none"/>'+
- '<circle cx="43" cy="52" r="2" fill="#fff" stroke="none"/><circle cx="71" cy="52" r="2" fill="#fff" stroke="none"/>'+
- '<path d="M60 64l-7 9h14z" fill="#ffc62b"/>'+
- '<path d="M38 40q10-8 22-8" fill="none" stroke-width="3"/>'+
- '<path d="M48 108v6M72 108v6" fill="none"/>'+
- '<path d="M42 114h10M68 114h10" fill="none"/>'+
- '</g></svg>';
+/* ---------- אוּפִי: מה הוא אומר (הדמות עצמה ב־ui.js) ---------- */
 var OWL_TIPS={
   home:'אני אוּפִי. נתחיל מהשיעור הראשון, ואחריו כל השאר יסתדרו לבד.',
   learn:'בוחרים יחידה, קוראים שיעור קצר, ועונים על השאלות בסוף. זה הכל.',
@@ -521,102 +524,22 @@ var OWL_TIPS={
   exam:'בבחינה האמיתית אין קנס על ניחוש. סמן תשובה תמיד, גם בלי ביטחון.',
   vocab:'החלק ימינה אם אתה מכיר, שמאלה אם לא. מה שלא תכיר יחזור.',
   swipe:'החלק ימינה אם אתה מכיר. מה שלא, יחזור עוד ארבעה כרטיסים.',
-  progress:'רואה את הפסים? זה כל המסלול שלך במסך אחד.'
+  progress:'רואה את הפסים? זה כל המסלול שלך במסך אחד.',
+  about:'זה כל מה שצריך לדעת על הבחינה. שווה לקרוא פעם אחת עד הסוף.',
+  quiz:'קוראים את המשפט עד הסוף, ורק אז את התשובות.',
+  runGood:'איזה יופי. אפשר לעלות רמה.',
+  runMore:'כל טעות שמורה ב״הטעויות שלי״. חוזרים עליהן, וזה נדבק.'
 };
+var OWL_YES=['בדיוק.','יפה, זה זה.','מצוין. ממשיכים.','קלעת.'],OWL_NO=['לא נורא. ההסבר כאן למטה.','כמעט. שווה לקרוא למה.','טעות טובה ללמוד ממנה.'],owlN=0;
+function owlReact(ok){var a=ok?OWL_YES:OWL_NO;UI.say(a[owlN++%a.length],{pop:true,mini:true,ms:1900,mood:ok?'happy':'soft'})}
 function owlFor(){
-  var seg=(location.hash.replace(/^#/,'').split('/').filter(function(x){return x})[0])||'home';
-  mountOwl(seg);owlSay(OWL_TIPS[seg]||OWL_TIPS.home,seg);
-}
-function owlSay(text,key){
-  var box=document.getElementById('owl');if(!box)return;
-  var t=document.getElementById('owltxt');
-  if(t)t.textContent=text;
-  box.dataset.key=key||'';
-}
-function mountOwl(routeName){
-  if(document.getElementById('owl'))return;
-  if(sessionStorage.getItem('owl-off')==='1')return;
-  var d=document.createElement('div');
-  d.id='owl';d.className='owl';
-  d.innerHTML='<button class="owlbtn" type="button" aria-label="אוּפִי, העוזר">'+OWL_SVG+'</button>'+
-    '<div class="owlbubble"><b>אוּפִי</b><span id="owltxt">'+esc(OWL_TIPS[routeName]||OWL_TIPS.home)+'</span>'+
-    '<button class="owlclose" type="button" aria-label="סגור">×</button></div>';
-  document.body.appendChild(d);
-  d.querySelector('.owlbtn').addEventListener('click',function(){
-    d.classList.toggle('open');
-  });
-  d.querySelector('.owlclose').addEventListener('click',function(){
-    sessionStorage.setItem('owl-off','1');d.remove();
-  });
-  if(!sessionStorage.getItem('owl-seen')){d.classList.add('open');sessionStorage.setItem('owl-seen','1')}
-}
-
-/* ---------- 3D tilt + celebration ---------- */
-
-function wireHero3D(){
-  var hero=document.querySelector('#main .hero3d');if(!hero||hero.dataset.p3)return;hero.dataset.p3='1';
-  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  var l1=hero.querySelector('.l1'),l2=hero.querySelector('.l2'),logo=hero.querySelector('.logo');
-  function move(e){
-    var r=hero.getBoundingClientRect();
-    var px=(e.clientX-r.left)/r.width-0.5, py=(e.clientY-r.top)/r.height-0.5;
-    if(l1)l1.style.transform='translateZ(-60px) translate('+(px*-14).toFixed(1)+'px,'+(py*-10).toFixed(1)+'px)';
-    if(l2)l2.style.transform='translateZ(-30px) translate('+(px*18).toFixed(1)+'px,'+(py*12).toFixed(1)+'px)';
-    if(logo)logo.style.transform='rotateX('+(py*-4).toFixed(2)+'deg) rotateY('+(px*6).toFixed(2)+'deg)';
-  }
-  hero.addEventListener('pointermove',move);
-  hero.addEventListener('touchmove',function(e){var t=e.touches[0];if(t)move({clientX:t.clientX,clientY:t.clientY})},{passive:true});
-}
-function wireAcc(){
-  var hs=document.querySelectorAll('#main .uhead');
-  Array.prototype.forEach.call(hs,function(b){
-    if(b.dataset.acc)return;b.dataset.acc='1';
-    b.addEventListener('click',function(){
-      var body=b.parentNode.querySelector('.ubody'),open=b.getAttribute('aria-expanded')==='true';
-      b.setAttribute('aria-expanded',open?'false':'true');
-      if(body)body.hidden=open;
-      b.parentNode.classList.toggle('open',!open);
-    });
-  });
-}
-function wireTilt(){
-  wireAcc();wireHero3D();
-  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  var els=document.querySelectorAll('#main .unitcard, #main .resume, #main .lessoncard, #main .stat');
-  Array.prototype.forEach.call(els,function(el){
-    if(el.dataset.tilt)return;el.dataset.tilt='1';
-    el.classList.add('tilt');
-    var raf=null;
-    function move(e){
-      var r=el.getBoundingClientRect();
-      var px=(e.clientX-r.left)/r.width, py=(e.clientY-r.top)/r.height;
-      var rx=(0.5-py)*8, ry=(px-0.5)*10;
-      if(raf)cancelAnimationFrame(raf);
-      raf=requestAnimationFrame(function(){el.style.transform='perspective(800px) rotateX('+rx.toFixed(2)+'deg) rotateY('+ry.toFixed(2)+'deg) translateZ(4px)'});
-    }
-    function reset(){if(raf)cancelAnimationFrame(raf);el.style.transform=''}
-    el.addEventListener('pointermove',function(e){el.classList.add('on');move(e)});
-    el.addEventListener('pointerleave',reset);
-    el.addEventListener('pointercancel',reset);
-    el.addEventListener('touchmove',function(e){var t=e.touches[0];if(t){el.classList.add('on');move({clientX:t.clientX,clientY:t.clientY})}},{passive:true});
-    el.addEventListener('touchend',reset);
-  });
+  var parts=location.hash.replace(/^#/,'').split('/').filter(function(x){return x}),seg=parts[0]||'home',text=OWL_TIPS[seg]||OWL_TIPS.home;
+  if(seg==='home'){var nx=nextLesson(),all=allLessons().length,d=doneCount();text='הצעד הבא שלך: '+nx.lesson.t+' ('+nx.unit.title+'). עוד '+(all-d)+' שיעורים במסלול.'}
+  if(seg==='exam'&&parts[1])return UI.greet('exam-run',OWL_TIPS.exam,true);
+  UI.greet(seg,text,seg==='home'||seg==='swipe');
 }
 function celebrate(){
-  owlSay('כל הכבוד. זה עוד צעד במסלול.','done');
-  var ob=document.querySelector('.owl');if(ob){ob.classList.add('happy');setTimeout(function(){ob.classList.remove('happy')},1800)}
-  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  var cols=['#03b2a8','#ffc62b','#c4164d','#2b45e8','#7a2fd0','#ff6f9f'];
-  for(var i=0;i<26;i++){
-    var d=document.createElement('i');
-    d.className='confetti';
-    d.style.left=(Math.random()*100)+'vw';
-    d.style.background=cols[i%cols.length];
-    d.style.animationDelay=(Math.random()*.5)+'s';
-    d.style.animationDuration=(1.4+Math.random()*.9)+'s';
-    document.body.appendChild(d);
-    (function(node){setTimeout(function(){node.remove()},2600)})(d);
-  }
+  UI.confetti();UI.say('כל הכבוד. זה עוד צעד במסלול.',{pop:true,mood:'happy',ms:3600});
 }
 
 /* ---------- swipe deck (כרטיסיות החלקה) ---------- */
@@ -627,74 +550,51 @@ function deckPool(){
   return shuffle(pool);
 }
 function cardFace(x,isNext){
-  return '<div class="card'+(isNext?' next':'')+'" id="'+(isNext?'cardnext':'card')+'">'+
-    '<div class="badge like">מכיר</div><div class="badge nope">לא מכיר</div>'+
-    '<div class="cw">'+esc(x.w)+'</div>'+
-    (x.pos?'<div class="cpos">'+esc(x.pos)+'</div>':'')+
-    (deck.flipped&&!isNext
-      ?'<div class="che">'+esc(x.he)+'</div>'+(x.ex?'<div class="cex">'+esc(x.ex)+'</div>':'')
-      :'<div class="chint">הקש כדי לראות תרגום</div>')+
-  '</div>';
+  return '<div class="card'+(isNext?' next':'')+'" '+(isNext?'aria-hidden="true"':'id="card" role="button" tabindex="0" aria-label="'+esc(x.w)+'. הקש כדי לראות תרגום"')+'><span class="inner">'+
+    '<span class="face front"><span class="cw">'+esc(x.w)+'</span>'+(x.pos?'<span class="cpos">'+esc(x.pos)+'</span>':'')+'<span class="chint">הקש כדי לראות תרגום</span></span>'+
+    '<span class="face backf"><span class="cw2">'+esc(x.w)+'</span><span class="che">'+esc(x.he)+'</span>'+(x.ex?'<span class="cex">'+esc(x.ex)+'</span>':'')+'</span></span>'+
+    '<span class="stamp yes">מכיר</span><span class="stamp no">לא מכיר</span></div>';
 }
+var deckCtl=null;
 function viewSwipe(){
   setTab('vocab');
   var known=S.known||{},total=VOCAB.length,done=Object.keys(known).length;
   if(!deck||deck.finished){deck={q:deckPool(),i:0,right:0,left:0,flipped:false,finished:false}}
   topProgress(pct(done,total));
   if(!deck.q.length||deck.i>=deck.q.length){return deckSummary(done,total)}
-  var v=deck.q[deck.i], nv=deck.q[deck.i+1];
-  main.innerHTML='<section class="banner" style="--c:#7a2fd0"><p class="kicker">כרטיסיות החלקה · '+(deck.i+1)+' מתוך '+deck.q.length+'</p><h1>'+(deck.flipped?'מה זה אומר?':'מכיר את המילה?')+'</h1><p>גרור את הכרטיס. ימינה = מכיר, שמאלה = עוד לא.</p></section>'+
-   '<div class="deckbar"><i style="width:'+pct(done,total)+'%"></i></div>'+
-   '<div class="swipewrap deckstack">'+cardFace(v,false)+(nv?cardFace(nv,true):'')+'</div>'+
-   '<div class="row2"><button type="button" id="no">✕ לא מכיר</button><button type="button" id="yes">✓ מכיר</button></div>'+
-   '<div class="pager"><a href="#/vocab">← לאוצר המילים</a><a href="#/swipe">התחל מחדש</a></div>';
-  var card=$('#card');
-  var drag=null,lastMove=0;
-  function paint(dx,dy){
-    var rot=Math.max(-16,Math.min(16,dx/16));
-    card.style.transform='translate('+dx+'px,'+(dy*.35)+'px) rotate('+rot+'deg)';
-    var p=Math.min(1,Math.abs(dx)/110);
-    card.style.setProperty('--pl',dx>0?p:0);
-    card.style.setProperty('--pn',dx<0?p:0);
-  }
-  function reset(){card.classList.remove('dragging');card.classList.add('back');card.style.transform='translate(0,0) rotate(0deg)';card.style.setProperty('--pl',0);card.style.setProperty('--pn',0);setTimeout(function(){card.classList.remove('back')},400)}
-  card.addEventListener('click',function(){
-    if(Date.now()-lastMove<450)return;
-    card.classList.add('flipping');
-    setTimeout(function(){deck.flipped=!deck.flipped;viewSwipe()},150);
-  });
-  card.addEventListener('pointerdown',function(e){
-    if(e.button&&e.button!==0)return;
-    drag={x:e.clientX,y:e.clientY,t:Date.now(),dx:0,moved:false};
-    card.classList.add('dragging');
-    try{card.setPointerCapture(e.pointerId)}catch(_){}
-  });
-  card.addEventListener('pointermove',function(e){
-    if(!drag)return;
-    var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-    drag.dx=dx;
-    if(Math.abs(dx)>7||Math.abs(dy)>7){drag.moved=true;lastMove=Date.now()}
-    paint(dx,dy);
-  });
-  function release(){
-    if(!drag)return;
-    var d=drag;drag=null;
-    if(!d.moved){reset();return}
-    var dt=Math.max(16,Date.now()-d.t),vx=d.dx/dt;
-    var fling=Math.abs(d.dx)>88||(Math.abs(d.dx)>45&&Math.abs(vx)>.55);
-    if(!fling){reset();return}
-    var dir=d.dx>0?1:-1;
-    card.classList.remove('dragging');card.classList.add('gone');
-    card.style.transform='translate('+(dir*(window.innerWidth+180))+'px,'+(d.dx*.1)+'px) rotate('+(dir*22)+'deg)';
-    card.style.setProperty('--pl',dir>0?1:0);
-    card.style.setProperty('--pn',dir<0?1:0);
-    setTimeout(function(){answerCard(dir>0)},200);
-  }
-  card.addEventListener('pointerup',release);
-  card.addEventListener('pointercancel',function(){drag=null;reset()});
-  $('#yes').addEventListener('click',function(){answerCard(true)});
-  $('#no').addEventListener('click',function(){answerCard(false)});
+  main.innerHTML='<section class="banner slim t-vocab">'+I('vocab')+'<p class="kicker" id="dkick"></p><h1 id="dhead"></h1><p>גרור את הכרטיס. ימינה = מכיר, שמאלה = עוד לא.</p></section>'+
+   '<div class="deckbar t-vocab"><i id="dbar"></i></div>'+
+   '<div class="stage deck t-vocab" id="stage"></div>'+
+   '<div class="row2 judge"><button type="button" id="yes" class="yes">'+I('check')+'מכיר</button><button type="button" id="no" class="no">לא מכיר'+I('cross')+'</button></div>'+
+   '<div class="pager clear"><a href="#/vocab">'+I('back')+'לאוצר המילים</a><a href="#/swipe" id="redeck">התחל מחדש</a></div>';
+  $('#yes').addEventListener('click',function(){deckCtl.fling(1)});
+  $('#no').addEventListener('click',function(){deckCtl.fling(-1)});
+  $('#redeck').addEventListener('click',function(e){e.preventDefault();deck=null;viewSwipe();UI.wire();UI.turn($('#stage'))});
+  drawDeck();
 }
+function deckHead(){
+  $('#dkick').textContent='כרטיסיות החלקה · '+(deck.i+1)+' מתוך '+deck.q.length;
+  $('#dhead').textContent=deck.flipped?'מה זה אומר?':'מכיר את המילה?';
+}
+/* רק הכרטיסים מתחלפים. הכרטיס שנזרק ממשיך לעוף מעל, והבא כבר מוכן מתחתיו */
+function drawDeck(){
+  var st=$('#stage'),v=deck.q[deck.i],nv=deck.q[deck.i+1],done=Object.keys(S.known||{}).length;
+  var from=0,o=$('.card.next',st);if(o){from=parseFloat(o.style.getPropertyValue('--up'))||0}
+  $$('.card:not(.gone)',st).forEach(function(c){c.remove()});
+  st.insertAdjacentHTML('afterbegin',(nv?cardFace(nv,true):'')+cardFace(v,false));
+  var card=$('#card'),next=$('.card.next',st);
+  if(o&&!UI.calm()&&card.animate)card.animate([{transform:'translateY('+(18*(1-from))+'px) scale('+(.93+.07*from)+')'},{transform:'none'}],{duration:260,easing:'cubic-bezier(.2,1.4,.4,1)'});
+  if(deck.flipped)card.classList.add('flipped');
+  $('#dbar').style.width=pct(done,VOCAB.length)+'%';topProgress(pct(done,VOCAB.length));deckHead();
+  function flip(){deck.flipped=!deck.flipped;card.classList.toggle('flipped',deck.flipped);deckHead()}
+  deckCtl=UI.swipe(card,next,{tap:flip,done:answerCard});
+  card.addEventListener('keydown',function(e){
+    if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}
+    else if(e.key==='ArrowRight'){e.preventDefault();deckCtl.fling(1);refocus()}
+    else if(e.key==='ArrowLeft'){e.preventDefault();deckCtl.fling(-1);refocus()}
+  });
+}
+function refocus(){var c=$('#card');if(c)c.focus({preventScroll:true})}
 function answerCard(known){
   var v=deck.q[deck.i];
   if(known){(S.known=S.known||{})[v.w]=today();deck.right++}
@@ -704,14 +604,15 @@ function answerCard(known){
     deck.q.splice(back,0,v);
   }
   save();deck.i++;deck.flipped=false;
-  if(deck.i>=deck.q.length){deck.finished=true}
-  viewSwipe();
+  UI.mood(known?'happy':'soft',900);
+  if(deck.i>=deck.q.length){deck.finished=true;viewSwipe();UI.wire();UI.confetti();return}
+  drawDeck();
 }
 function deckSummary(done,total){
   setTab('vocab');topProgress(pct(done,total));
-  main.innerHTML='<section class="banner" style="--c:#7a2fd0"><p class="kicker">סוף הסבב</p><h1>'+done+' מתוך '+total+' מילים</h1><p>מילים שסימנת כמכיר לא יחזרו. אפשר לחזור לסבב חדש עם מה שנשאר.</p></section>'+
-   '<div class="result">'+pct(done,total)+'%</div>'+
-   '<div class="mini"><a href="#/swipe">סבב חדש<small>עוד מילים שלא סימנת</small></a><a href="#/vocab">אוצר המילים<small>חיפוש וכרטיסיות</small></a></div>';
+  main.innerHTML='<section class="banner t-vocab">'+I('vocab')+'<p class="kicker">סוף הסבב</p><h1>'+done+' מתוך '+total+' מילים</h1><p>מילים שסימנת כמכיר לא יחזרו. אפשר לחזור לסבב חדש עם מה שנשאר.</p></section>'+
+   '<div class="result t-vocab">'+pct(done,total)+'%</div>'+
+   '<div class="mini"><a class="t-vocab" href="#/swipe">סבב חדש<small>עוד מילים שלא סימנת</small></a><a class="t-vocab" href="#/vocab">אוצר המילים<small>חיפוש וכרטיסיות</small></a></div>';
 }
 
 /* ---------- progress ---------- */
@@ -725,16 +626,16 @@ function viewProgress(){
   BANDS.forEach(function(b){
     var units=UNITS.filter(function(u){return u.band===b.id}),ud=0,ul=0;
     units.forEach(function(u){u.lessons.forEach(function(l){ul++;if(S.done[l.id])ud++})});
-    h+='<div class="panel" style="--c:'+b.color+'"><div class="fieldhead"><span class="label" style="font-size:16px;color:var(--ink)">'+b.id+'</span><span class="label">'+ud+'/'+ul+'</span></div><div class="bar"><i style="width:'+pct(ud,ul)+'%;background:'+b.color+'"></i></div></div>';
+    h+='<div class="stage-row"><b>'+b.id+'</b><span>'+ud+'/'+ul+'</span><div class="bar"><i style="width:'+pct(ud,ul)+'%"></i></div></div>';
   });
   if(S.exams.length){
     h+='<h2>סימולציות</h2><ul class="hist">'+S.exams.slice().reverse().map(function(r){return '<li><span>'+esc(r.date)+' · '+esc(r.name)+'</span><b>'+r.score+' ('+r.right+'/'+r.total+')</b></li>'}).join('')+'</ul>';
   }
-  if(S.wrong.length)h+='<div class="mini"><a href="#/practice">תרגול הטעויות<small>'+S.wrong.length+' שאלות שמחכות</small></a></div>';
-  h+='<h2>איפוס</h2><p class="lead">מוחק את כל ההתקדמות במכשיר הזה. אין דרך חזרה.</p><button class="install" id="reset" type="button">לאפס את ההתקדמות</button>';
+  if(S.wrong.length)h+='<div class="mini"><a class="t-practice" href="#/practice">תרגול הטעויות<small>'+S.wrong.length+' שאלות שמחכות</small></a></div>';
+  h+='<h2>איפוס</h2><p class="lead">מוחק את כל ההתקדמות במכשיר הזה. אין דרך חזרה.</p><button class="install danger" id="reset" type="button">לאפס את ההתקדמות</button>';
   main.innerHTML=h;
   $('#reset').addEventListener('click',function(){
-    if(confirm('לאפס את כל ההתקדמות? השיעורים, התרגולים והסימולציות יימחקו.')){S=JSON.parse(JSON.stringify(DEF));save();viewProgress()}
+    if(confirm('לאפס את כל ההתקדמות? השיעורים, התרגולים והסימולציות יימחקו.')){S=JSON.parse(JSON.stringify(DEF));save();viewProgress();showMine();UI.wire()}
   });
 }
 
@@ -742,7 +643,7 @@ function viewProgress(){
 function viewAbout(){
   setTab('exam');
   topProgress(pct(doneCount(),allLessons().length));
-  main.innerHTML='<section class="banner" style="--c:#171613"><p class="kicker">הבחינה</p><h1>מה זה אמירנט</h1><p>כל מה שכדאי לדעת לפני שנרשמים, על פי הפרטים הרשמיים של מאל״ו.</p></section>'+
+  main.innerHTML='<section class="banner t-exam">'+I('exam')+'<p class="kicker">הבחינה</p><h1>מה זה אמירנט</h1><p>כל מה שכדאי לדעת לפני שנרשמים, על פי הפרטים הרשמיים של מאל״ו.</p></section>'+
   '<article class="read">'+
   '<h2>בקצרה</h2>'+
   '<p>אמירנט היא בחינת ידע באנגלית ממוחשבת של המרכז הארצי לבחינות ולהערכה (מאל״ו). היא בודקת <b>קריאה ואוצר מילים</b> ומשמשת מוסדות אקדמיים למיון לרמות אנגלית, לקבלה ללימודים ולפטור מקורסי חובה. היא לא בודקת דיבור ולא כתיבה (נכון להיום).</p>'+
@@ -768,7 +669,7 @@ function viewAbout(){
   '<ul><li><a href="https://www.nite.org.il/other-tests/amirnet/" target="_blank" rel="noopener">עמוד הבחינה באתר מאל״ו</a></li><li><a href="https://www.nite.org.il/other-tests/amirnet/faq/" target="_blank" rel="noopener">שאלות ותשובות רשמיות</a></li><li><a href="https://www.nite.org.il/other-tests/amirnet/tips/" target="_blank" rel="noopener">הנחיות לנבחנים (כולל טבלת הפרקים)</a></li><li><a href="https://www.nite.org.il/other-tests/amirnet/scores/significance/" target="_blank" rel="noopener">משמעות הציונים</a></li></ul>'+
   '<p class="lead">התוכן במסלול הזה נכתב מאפס עבור האתר. הוא לא מועתק מחומרי קורסים או מבחנים מסחריים. שאלות התרגול נכתבו בסגנון הבחינה, לא מתוכה.</p>'+
   '</article>'+
-  '<div class="mini"><a href="#/learn">להתחיל ללמוד<small>מהיחידה הראשונה</small></a><a href="#/exam">סימולציה<small>לראות איפה אתה</small></a></div>';
+  '<div class="mini"><a class="t-lesson" href="#/learn">להתחיל ללמוד<small>מהיחידה הראשונה</small></a><a class="t-exam" href="#/exam">סימולציה<small>לראות איפה אתה</small></a></div>';
 }
 
 
@@ -810,7 +711,7 @@ function speak(text){
 }
 function spkBtn(label,getText){
   var b=document.createElement('button');
-  b.type='button';b.className='spk';b.textContent=label||'🔊 השמע';
+  b.type='button';b.className='spk';b.innerHTML=I('sound')+'<span>'+esc(stripSpk(label)||'השמע')+'</span>';
   b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();speak(typeof getText==='function'?getText():getText)});
   return b;
 }
@@ -821,19 +722,31 @@ function wireAudio(){
     if(el.dataset.spk)return;
     if(el.closest('button'))return;
     el.dataset.spk='1';
-    var b=spkBtn(el.classList.contains('w')?'🔊':'🔊 השמע',function(){return el.textContent.replace('🔊','')});
-    el.parentNode.insertBefore(b,el.nextSibling);
+    var b=spkBtn('השמע',function(){return el.textContent.replace('🔊','')});
+    if(el.closest('.passage')){el.parentNode.insertBefore(b,el.nextSibling);return}
+    b.classList.add('ico');
+    var ln=document.createElement('span');ln.className='line';el.parentNode.insertBefore(ln,el);ln.appendChild(b);ln.appendChild(el);
   });
   var pv=root.querySelector('.passage');
   if(pv&&!pv.dataset.spk){pv.dataset.spk='1';
-    var pb=spkBtn('🔊 השמעת הקטע',function(){var e=pv.querySelector('.en');return e?e.textContent:''});
+    var pb=spkBtn('השמעת הקטע',function(){var e=pv.querySelector('.en');return e?e.textContent:''});
     pb.className='spk wide';
     pv.insertBefore(pb,pv.firstChild);
   }
 }
 
 /* ---------- router ---------- */
+var trail=[],spots={};
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+window.addEventListener('scroll',function(){if(trail.length)spots[trail[trail.length-1]]=window.scrollY},{passive:true});
 function route(){
+  /* כיוון המעבר, וחזרה למקום שבו היינו כשחוזרים אחורה */
+  var here=location.hash.replace(/^#/,'')||'/',dir=0,back=false;
+  if(trail.length&&trail[trail.length-1]!==here){
+    back=trail.length>1&&trail[trail.length-2]===here;dir=back?-1:1;
+  }
+  if(back)trail.pop();else if(trail[trail.length-1]!==here)trail.push(here);
+  var spot=back?(spots[here]||0):0;
   var hash=location.hash.replace(/^#/,'')||'/';
   var parts=hash.split('/').filter(function(x){return x!==''});
   try{
@@ -853,16 +766,24 @@ function route(){
     if(window.console)console.error(err);
   }
   if(parts[0]!=='exam'&&exam&&exam.timer)clearInterval(exam.timer);
-  wireAudio();wireTilt();owlFor();
+  wireAudio();
+  if(dir)window.scrollTo({top:spot,behavior:'instant'});
+  owlFor();showMine();UI.enter(dir);
+  if(dir)main.focus({preventScroll:true});
 }
 window.addEventListener('hashchange',route);
 document.addEventListener('DOMContentLoaded',function(){
   /* theme */
-  var t=document.getElementById('theme');
-  function setTheme(v){if(v)document.documentElement.setAttribute('data-theme',v);else document.documentElement.removeAttribute('data-theme');try{localStorage.setItem('amirnet-theme',v||'')}catch(e){};t.textContent=(v==='dark'?'מצב בהיר':'מצב כהה')}
-  var saved='';try{saved=localStorage.getItem('amirnet-theme')||''}catch(e){}
-  if(saved)setTheme(saved);
-  t.addEventListener('click',function(){var cur=document.documentElement.getAttribute('data-theme');setTheme(cur==='dark'?'':'dark')});
+  var t=document.getElementById('theme'),mq=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)');
+  function paint(v){
+    document.documentElement.setAttribute('data-theme',v);
+    t.innerHTML=I(v==='dark'?'sun':'moon');t.setAttribute('aria-label',v==='dark'?'מצב בהיר':'מצב כהה');
+    var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',v==='dark'?'#1a1814':'#f0ede4');
+  }
+  function saved(){try{return localStorage.getItem('amirnet-theme')||''}catch(e){return ''}}
+  function sync(){paint(saved()||(mq&&mq.matches?'dark':'light'))}
+  sync();if(mq&&mq.addEventListener)mq.addEventListener('change',sync);
+  t.addEventListener('click',function(){var v=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';try{localStorage.setItem('amirnet-theme',v)}catch(e){}paint(v)});
   route();
 });
 

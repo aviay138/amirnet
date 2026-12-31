@@ -11,27 +11,30 @@
 ## מבנה
 
 ```
-index.html            מעטפת + טעינת סקריפטים
-style.css             עיצוב (שפת העיצוב של חדר הלימוד / אנטומיה בתנועה)
-fonts.css             גופנים מוטמעים (AnaKarantina, AnaPlex)
-app.js                ראוטר, מנוע תרגול, מנוע מבחן, התקדמות
-data-foundations.js   יחידות 1–5  (יסוד)
-data-basics.js        יחידות 6–9  (בסיס)
-data-basics2.js       יחידות 10–12 (בסיס)
-data-intermediate.js  יחידות 13–17 (בינוני)
-data-intermediate2.js יחידות 18–20 (בינוני)
-data-amirnet.js       יחידות 21–25 (אמירנט)
-data-questions.js     מאגר תרגול: השלמת משפטים, ניסוח מחדש
-data-questions2.js    מאגר תרגול: קריאה, דקדוק, יצירת מילה, אוצר מילים
-data-vocab.js         אוצר מילים (209 ערכים)
-data-exams.js         סימולציות 1–2
-data-exams2.js        סימולציה 3
-sw.js                 מטמון לאופליין
+index.html                    מעטפת + טעינת סקריפטים
+sw.js                         מטמון לאופליין
+assets/style.css              עיצוב: נייר ודיו, חוק צבע אחד, מצב בהיר וכהה
+assets/ui.js                  שכבת החוויה: אוּפִי, קוביות, עומק, מעברים, פיזיקת ההחלקה
+assets/app.js                 ראוטר, מנוע תרגול, מנוע מבחן, התקדמות
+assets/fonts.css, fonts/      גופנים מוטמעים (AnaKarantina, AnaPlex)
+assets/data/foundations.js    יחידות 1–5  (יסוד)
+assets/data/basics.js         יחידות 6–9  (בסיס)
+assets/data/basics2.js        יחידות 10–12 (בסיס)
+assets/data/intermediate.js   יחידות 13–17 (בינוני)
+assets/data/intermediate2.js  יחידות 18–20 (בינוני)
+assets/data/amirnet.js        יחידות 21–25 (אמירנט)
+assets/data/questions.js      מאגר תרגול: השלמת משפטים, ניסוח מחדש
+assets/data/questions2.js     מאגר תרגול: קריאה, דקדוק, יצירת מילה, אוצר מילים
+assets/data/vocab.js          אוצר מילים (209 ערכים)
+assets/data/exams.js          סימולציות 1–2
+assets/data/exams2.js         סימולציה 3
 ```
+
+חוק הצבע: טורקיז = שיעור, כחול = תרגול, ארגמן = מבחן, סגול = אוצר מילים, צהוב = הצעד הבא.
 
 ## עריכת תוכן
 
-כל שיעור הוא אובייקט ב־`data-*.js`:
+כל שיעור הוא אובייקט ב־`assets/data/*.js`:
 
 ```js
 {id:'u01l1', t:'שם השיעור', min:8, body:`<p>...</p>`, key:['...'], quiz:[{en:'...', a:['','','',''], c:1, e:'הסבר'}]}
