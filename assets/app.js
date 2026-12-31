@@ -117,7 +117,7 @@ function viewHome(){
   var all=allLessons(),done=doneCount(),p=pct(done,all.length);
   topProgress(p);
   var nx=nextLesson();
-  var h='<section class="hero">'+
+  var h='<section class="hero hero3d"><span class="layer l1"></span><span class="layer l2"></span>'+
     '<h1 class="logo"><span class="w1">'+
       ['מ','ס','ל','ו','ל'].map(function(ch,i){return '<i style="--k:'+i+'">'+ch+'</i>'}).join('')+
     '</span><span class="w2">אמירנט</span></h1>'+
@@ -273,7 +273,7 @@ function renderRun(){
   });
   w.appendChild(next);
   $('#qbox').appendChild(w);
-  wireAudio();wireTilt();
+  wireAudio();wireTilt();mountOwl(parts[0]||'home');owlSay(OWL_TIPS[parts[0]||'home'],parts[0]||'home');
   window.scrollTo(0,0);
 }
 function guessType(q){
@@ -384,7 +384,7 @@ function drawQuestion(){
     var txt=(sc.passage?(sc.passage+' . '):'')+fullReadText(qq);
     speak(txt);
   });
-  wireAudio();wireTilt();
+  wireAudio();wireTilt();mountOwl(parts[0]||'home');owlSay(OWL_TIPS[parts[0]||'home'],parts[0]||'home');
 }
 function nextSection(){
   clearInterval(exam.timer);
@@ -483,6 +483,52 @@ function flashcards(pool,n){
 
 
 
+
+/* ---------- אוּפִי: העוזר האישי ---------- */
+var OWL_SVG='<svg viewBox="0 0 120 120" aria-hidden="true"><g stroke="#171613" stroke-width="4" stroke-linejoin="round">'+
+ '<path d="M24 44c0-18 16-30 36-30s36 12 36 30v22c0 22-16 36-36 36S24 88 24 66z" fill="#03b2a8"/>'+
+ '<path d="M24 44l12-14 10 12zM96 44L84 30 74 42z" fill="#ffc62b"/>'+
+ '<circle cx="46" cy="56" r="14" fill="#faf8f2"/><circle cx="74" cy="56" r="14" fill="#faf8f2"/>'+
+ '<circle cx="46" cy="57" r="6" fill="#171613" stroke="none"/><circle cx="74" cy="57" r="6" fill="#171613" stroke="none"/>'+
+ '<path d="M60 66l-8 10h16z" fill="#ffc62b"/>'+
+ '<path d="M40 88q20 12 40 0" fill="none"/>'+
+ '<path d="M52 96l-4 10M68 96l4 10" fill="none"/>'+
+ '</g></svg>';
+var OWL_TIPS={
+  home:'אני אוּפִי. נתחיל מהשיעור הראשון, ואחריו כל השאר יסתדרו לבד.',
+  learn:'בוחרים יחידה, קוראים שיעור קצר, ועונים על השאלות בסוף. זה הכל.',
+  unit:'כל יחידה היא שני שיעורים. קדימה, הראשון מחכה.',
+  lesson:'קרא עד הסוף, ואז התרגול. אם טעית, ההסבר יופיע מיד.',
+  practice:'אם לא בטוח, ענה בכל זאת. גם טעות מלמדת, וההסבר יגיע.',
+  exam:'בבחינה האמיתית אין קנס על ניחוש. סמן תשובה תמיד, גם בלי ביטחון.',
+  vocab:'החלק ימינה אם אתה מכיר, שמאלה אם לא. מה שלא תכיר יחזור.',
+  swipe:'החלק ימינה אם אתה מכיר. מה שלא, יחזור עוד ארבעה כרטיסים.',
+  progress:'רואה את הפסים? זה כל המסלול שלך במסך אחד.'
+};
+function owlSay(text,key){
+  var box=document.getElementById('owl');if(!box)return;
+  var t=document.getElementById('owltxt');
+  if(t)t.textContent=text;
+  box.dataset.key=key||'';
+}
+function mountOwl(routeName){
+  if(document.getElementById('owl'))return;
+  if(sessionStorage.getItem('owl-off')==='1')return;
+  var d=document.createElement('div');
+  d.id='owl';d.className='owl';
+  d.innerHTML='<button class="owlbtn" type="button" aria-label="אוּפִי, העוזר">'+OWL_SVG+'</button>'+
+    '<div class="owlbubble"><b>אוּפִי</b><span id="owltxt">'+esc(OWL_TIPS[routeName]||OWL_TIPS.home)+'</span>'+
+    '<button class="owlclose" type="button" aria-label="סגור">×</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('.owlbtn').addEventListener('click',function(){
+    d.classList.toggle('open');
+  });
+  d.querySelector('.owlclose').addEventListener('click',function(){
+    sessionStorage.setItem('owl-off','1');d.remove();
+  });
+  if(!sessionStorage.getItem('owl-seen')){d.classList.add('open');sessionStorage.setItem('owl-seen','1')}
+}
+
 /* ---------- 3D tilt + celebration ---------- */
 function wireTilt(){
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -507,6 +553,7 @@ function wireTilt(){
   });
 }
 function celebrate(){
+  owlSay('כל הכבוד. זה עוד צעד במסלול.','done');
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var cols=['#03b2a8','#ffc62b','#c4164d','#2b45e8','#7a2fd0','#ff6f9f'];
   for(var i=0;i<26;i++){
@@ -703,7 +750,7 @@ function route(){
     if(window.console)console.error(err);
   }
   if(parts[0]!=='exam'&&exam&&exam.timer)clearInterval(exam.timer);
-  wireAudio();wireTilt();
+  wireAudio();wireTilt();mountOwl(parts[0]||'home');owlSay(OWL_TIPS[parts[0]||'home'],parts[0]||'home');
 }
 window.addEventListener('hashchange',route);
 document.addEventListener('DOMContentLoaded',function(){
