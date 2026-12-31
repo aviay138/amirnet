@@ -432,3 +432,16 @@ body,[style*="--c"]{--ct:color-mix(in srgb,var(--c) 58%,#000);--t:color-mix(in s
 @keyframes owljump{0%,100%{transform:translateY(0) rotate(0)}40%{transform:translateY(-10px) rotate(-6deg)}70%{transform:translateY(-4px) rotate(5deg)}}
 .owlbubble::after{content:"";position:absolute;bottom:-9px;inset-inline-start:22px;width:14px;height:14px;background:var(--card);border-inline-end:3px solid #171613;border-bottom:3px solid #171613;transform:rotate(45deg)}
 @media (prefers-reduced-motion:reduce){.owl .eyew,.owl .pupil,.owl.happy .owlbtn{animation:none}}
+
+/* ===== dimensional headers and path spine ===== */
+.banner{position:relative;transform-style:preserve-3d;box-shadow:-8px 8px 0 color-mix(in srgb,var(--c) 55%,#000)}
+.banner::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.18),transparent 55%);pointer-events:none}
+.banner h1{text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.unitcard{position:relative}
+.unitcard::after{content:"";position:absolute;inset-inline:10px;bottom:-8px;height:8px;background:color-mix(in srgb,var(--c) 40%,transparent);transform:translateZ(-10px)}
+.band{position:relative}
+.band::before{content:"";position:absolute;inset-inline-start:-2px;top:6px;bottom:6px;width:6px;background:linear-gradient(180deg,var(--c),transparent);border-radius:6px;opacity:.5}
+@media (max-width:699px){.band::before{display:none}}
+.lessoncard{box-shadow:-5px 5px 0 var(--c),-10px 10px 0 color-mix(in srgb,var(--c) 25%,transparent)}
+.lessoncard:active{transform:translate(2px,2px);box-shadow:-3px 3px 0 var(--c)}
+.ex{transform-style:preserve-3d;box-shadow:-4px 4px 0 color-mix(in srgb,var(--c) 30%,transparent)}
