@@ -89,6 +89,9 @@ function renderQuestion(q,type,opts){
     '<div class="question">'+(q.en?'<span class="en">'+q.en+'</span>':'')+(q.q?esc(q.q):'')+'</div>'+
     '<div class="answers"></div><p class="verdict"></p><div class="why" hidden></div>';
   var ans=$('.answers',wrap),verdict=$('.verdict',wrap),why=$('.why',wrap);
+  var qonly=[q.en||'',q.q||''].filter(Boolean).join(' . ');
+  var qnode=$('.question',wrap);
+  if(qnode&&qonly)qnode.insertBefore(spkInline(qonly,'השמע את השאלה בלבד'),qnode.firstChild);
   var all=document.createElement('div');all.className='readallrow';
   all.appendChild(spkBtn('השמעת השאלה והתשובות',function(){return fullReadText(q)}));
   wrap.insertBefore(all,verdict);
@@ -96,6 +99,7 @@ function renderQuestion(q,type,opts){
     var b=document.createElement('button');
     b.type='button';b.className='choice';
     b.innerHTML='<span class="en">'+text+'</span>';
+    b.appendChild(spkInline(text,'השמע את התשובה הזו בלבד'));
     b.addEventListener('click',function(){
       var ok=(i===q.c);
       $$('.choice',ans).forEach(function(c,ci){c.disabled=true;if(ci===q.c)c.classList.add('good');if(ci===i&&!ok)c.classList.add('bad')});
@@ -399,10 +403,14 @@ function drawQuestion(){
   w.innerHTML='<div class="qhead"><span>'+(TYPES[sec.type]?TYPES[sec.type].he:'שאלה')+'</span><span class="qnum">'+(exam.qi+1)+'/'+sec.items.length+'</span></div>'+
     '<div class="question">'+(q.en?'<span class="en">'+q.en+'</span>':'')+(q.q?esc(q.q):'')+'</div><div class="answers"></div>';
   var ans=$('.answers',w);
+  var qonly=[q.en||'',q.q||''].filter(Boolean).join(' . ');
+  var qnode=$('.question',w);
+  if(qnode&&qonly)qnode.insertBefore(spkInline(qonly,'השמע את השאלה בלבד'),qnode.firstChild);
   q.a.forEach(function(t,i){
     var b=document.createElement('button');b.type='button';b.className='choice';
     if(exam.ans[exam.si+'-'+exam.qi]===i)b.classList.add('picked');
     b.innerHTML='<span class="en">'+t+'</span>';
+    b.appendChild(spkInline(t,'השמע את התשובה הזו בלבד'));
     b.addEventListener('click',function(){
       exam.ans[exam.si+'-'+exam.qi]=i;
       $$('.choice',ans).forEach(function(c){c.classList.remove('picked')});
@@ -730,6 +738,13 @@ function speak(text){
     return true;
   }catch(e){return false}
 }
+function spkInline(text,label){
+  var b=document.createElement('button');
+  b.type='button';b.className='spkmini';b.setAttribute('aria-label',label||'השמע');
+  b.innerHTML='🔊';
+  b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();speak(text)});
+  return b;
+}
 function spkBtn(label,getText){
   var b=document.createElement('button');
   b.type='button';b.className='spk';b.innerHTML=I('sound')+'<span>'+esc(stripSpk(label)||'השמע')+'</span>';
@@ -738,7 +753,7 @@ function spkBtn(label,getText){
 }
 function wireAudio(){
   var root=document.getElementById('main');if(!root)return;
-  var targets=root.querySelectorAll('.passage>.en, .ex>.en, .question>.en, .entry .w, .card .cw');
+  var targets=root.querySelectorAll('.passage>.en, .ex>.en, .entry .w, .card .cw');
   Array.prototype.forEach.call(targets,function(el){
     if(el.dataset.spk)return;
     if(el.closest('button'))return;
