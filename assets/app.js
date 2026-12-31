@@ -110,6 +110,7 @@ function viewHome(){
     '</span><span class="w2">אמירנט</span></h1>'+
     '<p class="lead">מהאות הראשונה באנגלית ועד סימולציה מלאה של הבחינה. לומדים לבד, בטלפון, בקצב שלך.</p>'+
     '<ul class="facts"><li>23 שאלות · 39 דקות</li><li>ציון 50–150</li><li>פטור מ־134</li><li>7–8 פרקים</li></ul>'+
+    '<div class="legend"><span class="lg lg-lesson">שיעור</span><span class="lg lg-quiz">תרגול</span><span class="lg lg-exam">מבחן</span><span class="lg lg-vocab">אוצר מילים</span><span class="lg-note">מה יש בכל חלק</span></div>'+
     '<a class="resume" href="#/lesson/'+nx.lesson.id+'"><small>'+(done?'ממשיכים מאיפה שעצרת':'מתחילים כאן')+'</small><strong>'+esc(nx.lesson.t)+'</strong><small>'+esc(nx.unit.title)+' · '+done+' מתוך '+all.length+' שיעורים</small></a>'+
     '<button class="install" id="install" type="button">להוסיף למסך הבית</button>'+
     '<div class="installhelp" id="ih" hidden></div>'+
@@ -122,7 +123,7 @@ function viewHome(){
     units.forEach(function(u){
       h+='<a class="unitcard" href="#/unit/'+u.id+'"><span class="num">יחידה '+u.num+'</span><h3>'+esc(u.title)+'</h3><p>'+esc(u.sub||'')+'</p><ol>';
       u.lessons.forEach(function(l,i){
-        h+='<li class="'+(S.done[l.id]?'done':'')+'"><span>'+(S.done[l.id]?'✓':(i+1))+'</span>'+esc(l.t)+'</li>';
+        h+='<li class="'+(S.done[l.id]?'done':'')+'"><span>'+(S.done[l.id]?'✓':(i+1))+'</span><b>'+esc(l.t)+'</b><em class="badge">'+(l.quiz&&l.quiz.length?l.quiz.length+' שאלות':'קריאה')+'</em></li>';
       });
       h+='</ol><span class="go">'+u.lessons.length+' שיעורים · '+esc(u.min||'')+' דק׳ →</span></a>';
     });
@@ -159,9 +160,11 @@ function viewUnit(id){
   topProgress(pct(doneCount(),allLessons().length));
   var h='<section class="banner" style="--c:'+c+'"><p class="kicker">'+esc(u.band)+' · יחידה '+u.num+'</p><h1>'+esc(u.title)+'</h1><p>'+esc(u.sub||'')+'</p></section>';
   if(u.goal)h+='<div class="key"><h3>בסוף היחידה תדע</h3><p style="margin:0">'+esc(u.goal)+'</p></div>';
-  h+='<div class="lessonlist">';
+  var qn=0;u.lessons.forEach(function(l){qn+=(l.quiz||[]).length});
+  h+='<div class="unitsum"><span><b>'+u.lessons.length+'</b> שיעורים</span><span><b>'+qn+'</b> שאלות תרגול</span><span><b>'+esc(u.min||'—')+'</b> דקות</span></div>';
+  h+='<h2 class="sechead">השיעורים ביחידה</h2><div class="lessonlist">';
   u.lessons.forEach(function(l,i){
-    h+='<a class="lessoncard '+(S.done[l.id]?'done':'')+'" href="#/lesson/'+l.id+'"><span>'+(S.done[l.id]?'✓':(i+1))+'</span><div>'+esc(l.t)+'<small>'+esc(l.min||'')+' דקות קריאה'+(l.quiz&&l.quiz.length?' · '+l.quiz.length+' שאלות':'')+'</small></div></a>';
+    h+='<a class="lessoncard '+(S.done[l.id]?'done':'')+'" href="#/lesson/'+l.id+'"><span>'+(S.done[l.id]?'✓':(i+1))+'</span><div><em class="tag">שיעור</em>'+esc(l.t)+'<small>'+esc(l.min||'')+' דקות קריאה'+(l.quiz&&l.quiz.length?' · '+l.quiz.length+' שאלות':'')+'</small></div></a>';
   });
   h+='</div>';
   h+='<div class="pager"><a href="#/learn">← כל היחידות</a>'+(u.lessons[0]?'<a href="#/lesson/'+u.lessons[0].id+'">מתחילים →</a>':'')+'</div>';
@@ -180,10 +183,10 @@ function viewLesson(id){
   var h='<section class="banner" style="--c:'+c+'"><p class="kicker">'+esc(u.band)+' · יחידה '+u.num+' · שיעור '+(found.idx+1)+'</p><h1>'+esc(l.t)+'</h1><p>'+esc(u.title)+'</p></section>';
   h+='<article class="read">'+(l.body||'')+'</article>';
   if(l.key&&l.key.length){
-    h+='<div class="key"><h3>מה לזכור מהשיעור</h3><ul>'+l.key.map(function(k){return '<li>'+k+'</li>'}).join('')+'</ul></div>';
+    h+='<h2 class="sechead sechead-key">סיכום השיעור</h2><div class="key"><h3>מה לזכור</h3><ul>'+l.key.map(function(k){return '<li>'+k+'</li>'}).join('')+'</ul></div>';
   }
   if(l.quiz&&l.quiz.length){
-    h+='<h2>בודקים שהבנת</h2><p class="lead">'+l.quiz.length+' שאלות. אם טעית, ההסבר יופיע מיד.</p><div id="lessonquiz"></div>';
+    h+='<h2 class="sechead sechead-quiz">תרגול · '+l.quiz.length+' שאלות</h2><p class="lead">אם טעית, ההסבר יופיע מיד.</p><div id="lessonquiz"></div>';
   }
   h+='<button class="donebtn" id="done" type="button" aria-pressed="'+(S.done[id]?'true':'false')+'">'+(S.done[id]?'✓ השיעור הושלם':'סמן כהשלמתי')+'</button>';
   h+='<div class="pager">'+(prev?'<a href="#/lesson/'+prev.lesson.id+'">← הקודם</a>':'<a href="#/learn">← כל היחידות</a>')+(nxt?'<a href="#/lesson/'+nxt.lesson.id+'">הבא →</a>':'<a href="#/practice">לתרגול →</a>')+'</div>';
