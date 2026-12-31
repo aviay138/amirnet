@@ -58,5 +58,19 @@
 <script src="assets/data/exams.js?v=20261231h"></script>
 <script src="assets/data/exams2.js?v=20261231h"></script>
 <script src="assets/app.js?v=20261231h"></script>
+<script>
+/* boot guard: if the app did not render (stale/broken cache), clear caches and reload once */
+setTimeout(function(){
+  var m=document.getElementById('main');
+  if(m&&m.children.length===0&&!sessionStorage.getItem('amirnet-rescue')){
+    sessionStorage.setItem('amirnet-rescue','1');
+    var done=function(){location.reload()};
+    if(window.caches&&caches.keys) caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).then(function(){
+      if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()});done()}).catch(done); else done();
+    }).catch(done);
+    else done();
+  } else if(m&&m.children.length>0){sessionStorage.removeItem('amirnet-rescue');}
+},5000);
+</script>
 </body>
 </html>
