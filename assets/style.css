@@ -201,3 +201,5 @@ td.en,th.en{direction:ltr;text-align:left}
 .spk:hover{background:var(--sun);color:#171613}
 .spk.wide{display:flex;width:100%;justify-content:center;margin-bottom:8px}
 .entry .spk{padding:4px 8px;min-height:34px;font-size:13px}
+.exambar-spk{border:2px solid var(--paper);background:none;color:var(--paper);font-weight:700;font-size:13px;padding:6px 10px;min-height:36px;cursor:pointer}
+.exambar-spk:hover{background:var(--sun);color:#171613;border-color:#171613}

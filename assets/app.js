@@ -317,7 +317,7 @@ function renderExamSection(fresh){
   if(fresh)exam.qi=0;
   setTab('exam');
   var total=exam.def.sections.length;
-  var h='<div class="exambar"><div><div class="clock" id="clock">'+fmt(exam.left)+'</div><div class="sec">פרק '+(exam.si+1)+' מתוך '+total+' · '+esc(sec.title)+'</div></div><div class="sec">'+(exam.si+1)+'/'+total+'</div></div>';
+  var h='<div class="exambar"><div><div class="clock" id="clock">'+fmt(exam.left)+'</div><div class="sec">פרק '+(exam.si+1)+' מתוך '+total+' · '+esc(sec.title)+'</div></div><button type="button" class="exambar-spk" id="readall">🔊 הקראה</button><div class="sec">'+(exam.si+1)+'/'+total+'</div></div>';
   h+='<div id="secbody"></div>';
   main.innerHTML=h;
   drawQuestion();
@@ -362,6 +362,12 @@ function drawQuestion(){
   $('#prevq').addEventListener('click',function(ev){ev.preventDefault();if(exam.qi>0){exam.qi--;drawQuestion()}});
   $('#nextq').addEventListener('click',function(ev){ev.preventDefault();if(exam.qi<sec.items.length-1){exam.qi++;drawQuestion()}else nextSection()});
   $$('.qdots [data-q]').forEach(function(b){b.addEventListener('click',function(){exam.qi=+b.getAttribute('data-q');drawQuestion()})});
+  var ra=$('#readall');
+  if(ra)ra.addEventListener('click',function(){
+    var sc=exam.def.sections[exam.si],qq=sc.items[exam.qi];
+    var txt=(sc.passage?(sc.passage+' . '):'')+(qq.en||qq.q||'');
+    speak(txt);
+  });
   wireAudio();
 }
 function nextSection(){
