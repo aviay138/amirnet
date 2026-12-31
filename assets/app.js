@@ -502,9 +502,11 @@ function flashcards(pool,n){
     var v=cards[i];
     main.innerHTML='<section class="banner slim t-vocab">'+I('vocab')+'<p class="kicker">כרטיסיות</p><h1>'+(i+1)+' / '+cards.length+'</h1><p>הקש על הכרטיס כדי להפוך</p></section>'+
       '<div class="stage t-vocab"><button type="button" class="card tapcard" id="flash"><span class="inner"><span class="face front"><span class="cw">'+esc(v.w)+'</span></span><span class="face backf"><span class="che">'+esc(v.he)+'</span>'+(v.ex?'<span class="cex">'+esc(v.ex)+'</span>':'')+'</span></span></button></div>'+
+      '<div class="row2"><button type="button" id="say">'+I('sound')+'השמע את המילה</button></div>'+
       '<div class="row2"><button type="button" id="prev">'+I('back')+'הקודם</button><button type="button" id="next">הבא'+I('fwd')+'</button></div>'+
       '<div class="pager"><a href="#/vocab" id="tovocab">'+I('back')+'לאוצר המילים</a></div>';
     $('#flash').addEventListener('click',function(){flipped=!flipped;this.classList.toggle('flipped',flipped)});
+    $('#say').addEventListener('click',function(){speak(cards[i].w)});
     $('#next').addEventListener('click',function(){if(i<cards.length-1){i++;flipped=false;draw();UI.turn($('.stage'))}else{viewVocab();UI.wire()}});
     $('#prev').addEventListener('click',function(){if(i>0){i--;flipped=false;draw();UI.turn($('.stage'))}});
     $('#tovocab').addEventListener('click',function(e){e.preventDefault();viewVocab();UI.wire()});
@@ -697,9 +699,16 @@ function playFile(src){
     _ap=new Audio(src);_ap.playbackRate=0.95;_ap.play();return true;
   }catch(e){return false}
 }
+function clipKey(t){
+  var s=String(t||'').replace(/\s+/g,' ').trim(),h=2166136261;
+  for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=(h*16777619)>>>0}
+  return 's_'+h.toString(36);
+}
 function speak(text){
   var k='w_'+String(text||'').trim().toLowerCase().replace(/[^a-z'\- ]/g,'');
   if(AUDIO[k])return playFile(AUDIO[k]);
+  var sk=clipKey(text);
+  if(AUDIO[sk])return playFile(AUDIO[sk]);
   if(!window.speechSynthesis||!text)return false;
   try{
     window.speechSynthesis.cancel();
@@ -718,7 +727,7 @@ function spkBtn(label,getText){
 }
 function wireAudio(){
   var root=document.getElementById('main');if(!root)return;
-  var targets=root.querySelectorAll('.passage>.en, .ex>.en, .question>.en, .entry .w');
+  var targets=root.querySelectorAll('.passage>.en, .ex>.en, .question>.en, .entry .w, .card .cw');
   Array.prototype.forEach.call(targets,function(el){
     if(el.dataset.spk)return;
     if(el.closest('button'))return;
