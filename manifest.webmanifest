@@ -1,0 +1,18 @@
+{
+  "name": "מסלול אמירנט — מאנגלית מאפס ועד פטור",
+  "short_name": "מסלול אמירנט",
+  "description": "מסלול לימוד עצמי לבחינת אמירנט: יסודות, דקדוק, אוצר מילים, תרגול וסימולציות.",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f0ede4",
+  "theme_color": "#f0ede4",
+  "icons": [
+    {"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "assets/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
