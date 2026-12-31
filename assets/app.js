@@ -216,7 +216,7 @@ function viewLesson(id){
   $('#done').addEventListener('click',function(){
     var b=this;
     if(S.done[id]){delete S.done[id];b.textContent='סמן כהשלמתי';b.setAttribute('aria-pressed','false')}
-    else{S.done[id]=today();b.textContent='✓ השיעור הושלם';b.setAttribute('aria-pressed','true');touchDay()}
+    else{S.done[id]=today();b.textContent='✓ השיעור הושלם';b.setAttribute('aria-pressed','true');touchDay();celebrate()}
     save();
   });
 }
@@ -273,7 +273,7 @@ function renderRun(){
   });
   w.appendChild(next);
   $('#qbox').appendChild(w);
-  wireAudio();
+  wireAudio();wireTilt();
   window.scrollTo(0,0);
 }
 function guessType(q){
@@ -384,7 +384,7 @@ function drawQuestion(){
     var txt=(sc.passage?(sc.passage+' . '):'')+fullReadText(qq);
     speak(txt);
   });
-  wireAudio();
+  wireAudio();wireTilt();
 }
 function nextSection(){
   clearInterval(exam.timer);
@@ -409,7 +409,7 @@ function finishExam(){
   var ratio=total?right/total:0;
   var score=Math.round(50+100*Math.pow(ratio,0.85));
   var rec={id:exam.def.id,name:exam.def.name,date:new Date().toLocaleDateString('he-IL'),score:score,right:right,total:total};
-  S.exams.push(rec);if(S.exams.length>40)S.exams=S.exams.slice(-40);touchDay();save();
+  S.exams.push(rec);if(S.exams.length>40)S.exams=S.exams.slice(-40);touchDay();save();celebrate();
   topProgress(100);
   var h='<section class="banner" style="--c:#c4164d"><p class="kicker">סוף הסימולציה</p><h1>'+right+' מתוך '+total+'</h1><p>ציון מוערך: '+score+'</p></section>';
   h+='<div class="result">'+score+'</div><p class="lead">הערכה גסה: 50 + 100 × (אחוז הנכונות)^0.85. הציון האמיתי נקבע על ידי מאל״ו, בבחינה אדפטיבית.</p>';
@@ -482,6 +482,45 @@ function flashcards(pool,n){
 }
 
 
+
+/* ---------- 3D tilt + celebration ---------- */
+function wireTilt(){
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var els=document.querySelectorAll('#main .unitcard, #main .resume, #main .lessoncard, #main .stat');
+  Array.prototype.forEach.call(els,function(el){
+    if(el.dataset.tilt)return;el.dataset.tilt='1';
+    el.classList.add('tilt');
+    var raf=null;
+    function move(e){
+      var r=el.getBoundingClientRect();
+      var px=(e.clientX-r.left)/r.width, py=(e.clientY-r.top)/r.height;
+      var rx=(0.5-py)*8, ry=(px-0.5)*10;
+      if(raf)cancelAnimationFrame(raf);
+      raf=requestAnimationFrame(function(){el.style.transform='perspective(800px) rotateX('+rx.toFixed(2)+'deg) rotateY('+ry.toFixed(2)+'deg) translateZ(4px)'});
+    }
+    function reset(){if(raf)cancelAnimationFrame(raf);el.style.transform=''}
+    el.addEventListener('pointermove',function(e){el.classList.add('on');move(e)});
+    el.addEventListener('pointerleave',reset);
+    el.addEventListener('pointercancel',reset);
+    el.addEventListener('touchmove',function(e){var t=e.touches[0];if(t){el.classList.add('on');move({clientX:t.clientX,clientY:t.clientY})}},{passive:true});
+    el.addEventListener('touchend',reset);
+  });
+}
+function celebrate(){
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var cols=['#03b2a8','#ffc62b','#c4164d','#2b45e8','#7a2fd0','#ff6f9f'];
+  for(var i=0;i<26;i++){
+    var d=document.createElement('i');
+    d.className='confetti';
+    d.style.left=(Math.random()*100)+'vw';
+    d.style.background=cols[i%cols.length];
+    d.style.animationDelay=(Math.random()*.5)+'s';
+    d.style.animationDuration=(1.4+Math.random()*.9)+'s';
+    document.body.appendChild(d);
+    (function(node){setTimeout(function(){node.remove()},2600)})(d);
+  }
+}
+
 /* ---------- swipe deck (כרטיסיות החלקה) ---------- */
 var deck=null;
 function deckPool(){
@@ -505,7 +544,10 @@ function viewSwipe(){
    '<div class="row2"><button type="button" id="no">✕ לא מכיר</button><button type="button" id="yes">✓ מכיר</button></div>'+
    '<div class="pager"><a href="#/vocab">← לאוצר המילים</a><a href="#/swipe">התחל מחדש</a></div>';
   var card=$('#card');
-  card.addEventListener('click',function(){deck.flipped=!deck.flipped;viewSwipe()});
+  card.addEventListener('click',function(){
+    card.classList.add('flipping');
+    setTimeout(function(){deck.flipped=!deck.flipped;viewSwipe()},150);
+  });
   $('#yes').addEventListener('click',function(){answerCard(true)});
   $('#no').addEventListener('click',function(){answerCard(false)});
   /* touch swipe */
@@ -661,7 +703,7 @@ function route(){
     if(window.console)console.error(err);
   }
   if(parts[0]!=='exam'&&exam&&exam.timer)clearInterval(exam.timer);
-  wireAudio();
+  wireAudio();wireTilt();
 }
 window.addEventListener('hashchange',route);
 document.addEventListener('DOMContentLoaded',function(){

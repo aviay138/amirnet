@@ -338,3 +338,20 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(-
 .chint{font-size:13.5px;color:var(--muted);font-weight:700}
 .readallrow{margin:10px 0 2px}
 .readallrow .spk{width:100%;justify-content:center}
+
+/* ===== 3D: depth, tilt, flip, celebration ===== */
+.tiltwrap{perspective:900px}
+.tilt{transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,.7,.3,1);will-change:transform}
+.tilt.on{transition:transform .08s linear}
+.unitcard,.resume,.lessoncard,.stat{transform-style:preserve-3d}
+.unitcard .num,.unitcard h3,.lessoncard span{transform:translateZ(18px)}
+.unitcard h3{transform:translateZ(26px)}
+.card{transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.7,.3,1),box-shadow .3s}
+.card.flipping{transform:rotateY(90deg) scale(.97)}
+.card .cw{transform:translateZ(30px)}
+.card .che{transform:translateZ(22px)}
+.deckglow{position:relative}
+.deckglow::after{content:"";position:absolute;inset:auto 8% -14px;height:22px;background:radial-gradient(ellipse at center,rgba(122,47,208,.35),transparent 70%);filter:blur(6px);pointer-events:none}
+.confetti{position:fixed;top:-14px;width:9px;height:15px;z-index:40;pointer-events:none;animation:fall 1.9s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.tilt,.card{transition:none!important}.confetti{display:none}}
