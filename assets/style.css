@@ -336,3 +336,5 @@ a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(-
 .che{font-size:22px;font-weight:700}
 .cex{font-size:14px;color:var(--muted);direction:ltr;margin-top:4px}
 .chint{font-size:13.5px;color:var(--muted);font-weight:700}
+.readallrow{margin:10px 0 2px}
+.readallrow .spk{width:100%;justify-content:center}

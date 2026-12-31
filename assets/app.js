@@ -43,6 +43,16 @@ function pct(a,b){return b?Math.round(100*a/b):0}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 
 /* ---------- question helpers ---------- */
+function fullReadText(q){
+  var parts=[];
+  if(q.p)parts.push(q.p);
+  if(q.pid&&window.PASSAGES&&window.PASSAGES[q.pid])parts.push(window.PASSAGES[q.pid]);
+  if(q.en)parts.push(q.en);
+  if(q.q)parts.push(q.q);
+  (q.a||[]).forEach(function(t,i){parts.push('Option '+(i+1)+': '+t)});
+  return parts.join(' . ');
+}
+
 function qKey(q){return (q.q||'').slice(0,80)}
 function recordAnswer(q,type,ok){
   S.seen++;if(ok)S.ok++;
@@ -65,6 +75,9 @@ function renderQuestion(q,type,opts){
     '<div class="question">'+(q.en?'<span class="en">'+q.en+'</span>':'')+(q.q?esc(q.q):'')+'</div>'+
     '<div class="answers"></div><p class="verdict"></p><div class="why" hidden></div>';
   var ans=$('.answers',wrap),verdict=$('.verdict',wrap),why=$('.why',wrap);
+  var all=document.createElement('div');all.className='readallrow';
+  all.appendChild(spkBtn('🔊 השמעת השאלה והתשובות',function(){return fullReadText(q)}));
+  wrap.insertBefore(all,verdict);
   q.a.forEach(function(text,i){
     var b=document.createElement('button');
     b.type='button';b.className='choice';
@@ -368,7 +381,7 @@ function drawQuestion(){
   var ra=$('#readall');
   if(ra)ra.addEventListener('click',function(){
     var sc=exam.def.sections[exam.si],qq=sc.items[exam.qi];
-    var txt=(sc.passage?(sc.passage+' . '):'')+(qq.en||qq.q||'');
+    var txt=(sc.passage?(sc.passage+' . '):'')+fullReadText(qq);
     speak(txt);
   });
   wireAudio();
