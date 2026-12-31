@@ -55,11 +55,12 @@ function fullReadText(q){
   return parts.join(' . ');
 }
 
-function qKey(q){return (q.q||'').slice(0,80)}
+/* מזהה שאלה: המשפט, השאלה והתשובות יחד. בהרבה שאלות q ריק, ולכן הוא לבדו לא מספיק */
+function qKey(q){return [q.en||'',q.q||'',(q.a||[]).join('/')].join('|')}
 function recordAnswer(q,type,ok){
   S.seen++;if(ok)S.ok++;
   var k=qKey(q),i=-1;
-  for(var j=0;j<S.wrong.length;j++)if(S.wrong[j].q===k){i=j;break}
+  for(var j=0;j<S.wrong.length;j++)if((S.wrong[j].full?qKey(S.wrong[j].full):S.wrong[j].q)===k){i=j;break}
   if(ok){if(i>=0)S.wrong.splice(i,1)}
   else if(i<0){S.wrong.push({type:type,q:k,full:q});if(S.wrong.length>120)S.wrong.shift()}
   touchDay();save();
@@ -388,7 +389,7 @@ function drawQuestion(){
     '<div class="question">'+(q.en?'<span class="en">'+q.en+'</span>':'')+(q.q?esc(q.q):'')+'</div><div class="answers"></div>';
   var ans=$('.answers',w);
   q.a.forEach(function(t,i){
-    var b=document.createElement('button');b.type='button';b.className='choice'+(exam.ans[exam.si+'-'+i]===i?' picked':'');
+    var b=document.createElement('button');b.type='button';b.className='choice';
     if(exam.ans[exam.si+'-'+exam.qi]===i)b.classList.add('picked');
     b.innerHTML='<span class="en">'+t+'</span>';
     b.addEventListener('click',function(){
