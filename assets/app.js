@@ -419,13 +419,13 @@ function viewVocab(){
   h+='<div class="letters" id="letters"><button type="button" data-l="" aria-pressed="'+(vocabState.letter===''?'true':'false')+'">הכל</button>';
   'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(function(ch){h+='<button type="button" data-l="'+ch+'" aria-pressed="'+(vocabState.letter===ch?'true':'false')+'">'+ch+'</button>'});
   h+='</div>';
-  h+='<div class="row2"><button type="button" id="cards">כרטיסיות (20)</button><button type="button" id="shuffleall">חזרה מהירה</button></div>';
+  h+='<div class="row2"><button type="button" id="cards">כרטיסיות (20)</button><button type="button" id="swipebtn">מצב החלקה</button></div>';
   h+='<div id="vlist"></div>';
   main.innerHTML=h;
   $('#vq').addEventListener('input',function(){vocabState.q=this.value;drawVocab()});
   $$('#letters button').forEach(function(b){b.addEventListener('click',function(){vocabState.letter=b.getAttribute('data-l');viewVocab()})});
   $('#cards').addEventListener('click',function(){flashcards(filteredVocab(),20)});
-  $('#shuffleall').addEventListener('click',function(){flashcards(VOCAB,20)});
+  $('#swipebtn').addEventListener('click',function(){deck=null;location.hash='#/swipe'});
   drawVocab();
 }
 function filteredVocab(){
@@ -466,6 +466,62 @@ function flashcards(pool,n){
     $('#prev').addEventListener('click',function(){if(i>0){i--;flipped=false;draw()}});
   }
   draw();
+}
+
+
+/* ---------- swipe deck (כרטיסיות החלקה) ---------- */
+var deck=null;
+function deckPool(){
+  var known=S.known||(S.known={});
+  var pool=VOCAB.filter(function(v){return !known[v.w]});
+  return shuffle(pool);
+}
+function viewSwipe(){
+  setTab('vocab');
+  var known=S.known||{},total=VOCAB.length,done=Object.keys(known).length;
+  if(!deck||deck.finished){deck={q:deckPool(),i:0,right:0,left:0,flipped:false,finished:false}}
+  topProgress(pct(done,total));
+  if(!deck.q.length||deck.i>=deck.q.length){return deckSummary(done,total)}
+  var v=deck.q[deck.i];
+  main.innerHTML='<section class="banner" style="--c:#7a2fd0"><p class="kicker">כרטיסיות החלקה · '+(deck.i+1)+' מתוך '+deck.q.length+'</p><h1>'+(deck.flipped?'מה זה אומר?':'מכיר את המילה?')+'</h1><p>החלק ימינה אם אתה מכיר, שמאלה אם לא. מילים שלא הכרת חוזרות בהמשך.</p></section>'+
+   '<div class="deckbar"><i style="width:'+pct(done,total)+'%"></i></div>'+
+   '<div class="swipewrap"><div class="card" id="card"><div class="cw">'+esc(v.w)+'</div>'+
+   (v.pos?'<div class="cpos">'+esc(v.pos)+'</div>':'')+
+   (deck.flipped?'<div class="che">'+esc(v.he)+'</div>'+(v.ex?'<div class="cex">'+esc(v.ex)+'</div>':''):'<div class="chint">הקש כדי לראות תרגום</div>')+
+   '</div></div>'+
+   '<div class="row2"><button type="button" id="no">✕ לא מכיר</button><button type="button" id="yes">✓ מכיר</button></div>'+
+   '<div class="pager"><a href="#/vocab">← לאוצר המילים</a><a href="#/swipe">התחל מחדש</a></div>';
+  var card=$('#card');
+  card.addEventListener('click',function(){deck.flipped=!deck.flipped;viewSwipe()});
+  $('#yes').addEventListener('click',function(){answerCard(true)});
+  $('#no').addEventListener('click',function(){answerCard(false)});
+  /* touch swipe */
+  var sx=null;
+  card.addEventListener('touchstart',function(e){sx=e.touches[0].clientX},{passive:true});
+  card.addEventListener('touchend',function(e){
+    if(sx==null)return;var dx=e.changedTouches[0].clientX-sx;sx=null;
+    if(Math.abs(dx)>60){answerCard(dx>0)}
+  });
+  card.addEventListener('pointerdown',function(e){sx=e.clientX});
+  card.addEventListener('pointerup',function(e){if(sx==null)return;var dx=e.clientX-sx;sx=null;if(Math.abs(dx)>60)answerCard(dx>0)});
+}
+function answerCard(known){
+  var v=deck.q[deck.i];
+  if(known){(S.known=S.known||{})[v.w]=today();deck.right++}
+  else{
+    deck.left++;
+    var back=Math.min(deck.q.length,deck.i+4);
+    deck.q.splice(back,0,v);
+  }
+  save();deck.i++;deck.flipped=false;
+  if(deck.i>=deck.q.length){deck.finished=true}
+  viewSwipe();
+}
+function deckSummary(done,total){
+  setTab('vocab');topProgress(pct(done,total));
+  main.innerHTML='<section class="banner" style="--c:#7a2fd0"><p class="kicker">סוף הסבב</p><h1>'+done+' מתוך '+total+' מילים</h1><p>מילים שסימנת כמכיר לא יחזרו. אפשר לחזור לסבב חדש עם מה שנשאר.</p></section>'+
+   '<div class="result">'+pct(done,total)+'%</div>'+
+   '<div class="mini"><a href="#/swipe">סבב חדש<small>עוד מילים שלא סימנת</small></a><a href="#/vocab">אוצר המילים<small>חיפוש וכרטיסיות</small></a></div>';
 }
 
 /* ---------- progress ---------- */
@@ -583,6 +639,7 @@ function route(){
     else if(parts[0]==='practice'){viewPractice()}
     else if(parts[0]==='exam'){if(parts[1])startExam(parts[1]);else viewExam()}
     else if(parts[0]==='vocab'){viewVocab()}
+    else if(parts[0]==='swipe'){viewSwipe()}
     else if(parts[0]==='progress'){viewProgress()}
     else if(parts[0]==='about'){viewAbout()}
     else viewHome();
