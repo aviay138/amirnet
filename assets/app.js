@@ -543,6 +543,21 @@ function mountOwl(routeName){
 }
 
 /* ---------- 3D tilt + celebration ---------- */
+
+function wireHero3D(){
+  var hero=document.querySelector('#main .hero3d');if(!hero||hero.dataset.p3)return;hero.dataset.p3='1';
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var l1=hero.querySelector('.l1'),l2=hero.querySelector('.l2'),logo=hero.querySelector('.logo');
+  function move(e){
+    var r=hero.getBoundingClientRect();
+    var px=(e.clientX-r.left)/r.width-0.5, py=(e.clientY-r.top)/r.height-0.5;
+    if(l1)l1.style.transform='translateZ(-60px) translate('+(px*-14).toFixed(1)+'px,'+(py*-10).toFixed(1)+'px)';
+    if(l2)l2.style.transform='translateZ(-30px) translate('+(px*18).toFixed(1)+'px,'+(py*12).toFixed(1)+'px)';
+    if(logo)logo.style.transform='rotateX('+(py*-4).toFixed(2)+'deg) rotateY('+(px*6).toFixed(2)+'deg)';
+  }
+  hero.addEventListener('pointermove',move);
+  hero.addEventListener('touchmove',function(e){var t=e.touches[0];if(t)move({clientX:t.clientX,clientY:t.clientY})},{passive:true});
+}
 function wireAcc(){
   var hs=document.querySelectorAll('#main .uhead');
   Array.prototype.forEach.call(hs,function(b){
@@ -556,7 +571,7 @@ function wireAcc(){
   });
 }
 function wireTilt(){
-  wireAcc();
+  wireAcc();wireHero3D();
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var els=document.querySelectorAll('#main .unitcard, #main .resume, #main .lessoncard, #main .stat');
   Array.prototype.forEach.call(els,function(el){
@@ -727,7 +742,16 @@ function pickVoice(){
   }catch(e){}
 }
 if(window.speechSynthesis){pickVoice();window.speechSynthesis.onvoiceschanged=pickVoice}
+var _ap=null;
+function playFile(src){
+  try{
+    if(_ap){_ap.pause()}
+    _ap=new Audio(src);_ap.playbackRate=0.95;_ap.play();return true;
+  }catch(e){return false}
+}
 function speak(text){
+  var k='w_'+String(text||'').trim().toLowerCase().replace(/[^a-z'\- ]/g,'');
+  if(AUDIO[k])return playFile(AUDIO[k]);
   if(!window.speechSynthesis||!text)return false;
   try{
     window.speechSynthesis.cancel();
