@@ -765,7 +765,7 @@ function spkBtn(label,getText){
 }
 function wireAudio(){
   var root=document.getElementById('main');if(!root)return;
-  var targets=root.querySelectorAll('.passage>.en, .ex>.en, .entry .w, .card .cw');
+  var targets=root.querySelectorAll('.ex>.en, .entry .w, .card .cw');
   Array.prototype.forEach.call(targets,function(el){
     if(el.dataset.spk)return;
     if(el.closest('button'))return;
