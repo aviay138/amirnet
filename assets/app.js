@@ -147,6 +147,7 @@ function viewHome(){
   h+='<footer><span>מסלול אמירנט</span><span>תוכן מקורי, לא מועתק מחומרי קורסים</span><a href="#/about">מקורות ומידע על הבחינה</a></footer>';
   main.innerHTML=h;
   wireInstall();
+  owlSay('הצעד הבא שלך: '+nx.lesson.t+' ('+nx.unit.title+'). עוד '+(all.length-done)+' שיעורים במסלול.','home');
 }
 
 function viewLearn(){
@@ -494,14 +495,22 @@ function flashcards(pool,n){
 
 
 /* ---------- אוּפִי: העוזר האישי ---------- */
-var OWL_SVG='<svg viewBox="0 0 120 120" aria-hidden="true"><g stroke="#171613" stroke-width="4" stroke-linejoin="round">'+
- '<path d="M24 44c0-18 16-30 36-30s36 12 36 30v22c0 22-16 36-36 36S24 88 24 66z" fill="#03b2a8"/>'+
- '<path d="M24 44l12-14 10 12zM96 44L84 30 74 42z" fill="#ffc62b"/>'+
- '<circle class="eyew" cx="46" cy="56" r="14" fill="#faf8f2"/><circle class="eyew" cx="74" cy="56" r="14" fill="#faf8f2"/>'+
- '<circle class="pupil" cx="46" cy="57" r="6" fill="#171613" stroke="none"/><circle class="pupil" cx="74" cy="57" r="6" fill="#171613" stroke="none"/>'+
- '<path d="M60 66l-8 10h16z" fill="#ffc62b"/>'+
- '<path d="M40 88q20 12 40 0" fill="none"/>'+
- '<path d="M52 96l-4 10M68 96l4 10" fill="none"/>'+
+var OWL_SVG='<svg viewBox="0 0 120 120" aria-hidden="true">'+
+ '<defs><linearGradient id="ob" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fd6cb"/><stop offset="1" stop-color="#029b93"/></linearGradient>'+
+ '<radialGradient id="belly" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#fdfbf3"/><stop offset="1" stop-color="#e7e2d2"/></radialGradient></defs>'+
+ '<g stroke="#171613" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">'+
+ '<path d="M18 92c0-26 19-46 42-46s42 20 42 46c0 12-8 20-18 20H36c-10 0-18-8-18-20z" fill="url(#ob)"/>'+
+ '<path d="M30 62c-8 4-12 14-10 24 2 8 8 12 14 10z" fill="#029b93"/>'+
+ '<path d="M90 62c8 4 12 14 10 24-2 8-8 12-14 10z" fill="#029b93"/>'+
+ '<path d="M28 44l10-18 12 14z" fill="#ffc62b"/><path d="M92 44L82 26 70 40z" fill="#ffc62b"/>'+
+ '<ellipse cx="60" cy="86" rx="22" ry="18" fill="url(#belly)" stroke="none"/>'+
+ '<circle class="eyew" cx="46" cy="56" r="15" fill="#fdfbf3"/><circle class="eyew" cx="74" cy="56" r="15" fill="#fdfbf3"/>'+
+ '<circle class="pupil" cx="47" cy="57" r="6.5" fill="#171613" stroke="none"/><circle class="pupil" cx="75" cy="57" r="6.5" fill="#171613" stroke="none"/>'+
+ '<circle cx="43" cy="52" r="2" fill="#fff" stroke="none"/><circle cx="71" cy="52" r="2" fill="#fff" stroke="none"/>'+
+ '<path d="M60 64l-7 9h14z" fill="#ffc62b"/>'+
+ '<path d="M38 40q10-8 22-8" fill="none" stroke-width="3"/>'+
+ '<path d="M48 108v6M72 108v6" fill="none"/>'+
+ '<path d="M42 114h10M68 114h10" fill="none"/>'+
  '</g></svg>';
 var OWL_TIPS={
   home:'אני אוּפִי. נתחיל מהשיעור הראשון, ואחריו כל השאר יסתדרו לבד.',
