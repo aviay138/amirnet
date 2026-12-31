@@ -1,5 +1,5 @@
 /* מסלול אמירנט — offline cache (network-first so updates land immediately) */
-const CACHE='amirnet-v4';
+const CACHE='amirnet-v5';
 const CORE=['./','index.html','assets/style.css','assets/fonts.css','assets/app.js',
  'assets/data/foundations.js','assets/data/basics.js','assets/data/basics2.js',
  'assets/data/intermediate.js','assets/data/intermediate2.js','assets/data/amirnet.js',

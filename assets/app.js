@@ -715,7 +715,7 @@ var AUDIO={};
 try{fetch('assets/audio/manifest.json').then(function(r){return r.json()}).then(function(m){AUDIO=m||{}}).catch(function(){})}catch(e){}
 function audioEl(key){
   var src=AUDIO[key]; if(!src)return '';
-  return '<div class="audioplayer"><audio controls preload="none" src="'+src+'"></audio></div>';
+  return '<div class="audioplayer"><audio controls preload="metadata" src="'+src+'"></audio></div>';
 }
 /* ---------- audio: הקראה של טקסט אנגלי (כמו אפשרות ההשמעה בבחינה) ---------- */
 var voice=null;
