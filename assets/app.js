@@ -698,12 +698,19 @@ function viewAbout(){
 
 var AUDIO={};window.__audioKeys=function(){return Object.keys(AUDIO).length};
 try{fetch('assets/audio/manifest.json').then(function(r){return r.json()}).then(function(m){AUDIO=m||{};upgradePassages()}).catch(function(){})}catch(e){}
+function hasPlayer(p){
+  if(!p)return false;
+  if(p.querySelector('audio'))return true;
+  var prev=p.previousElementSibling;
+  if(prev&&prev.classList&&prev.classList.contains('audioplayer'))return true;
+  return false;
+}
 function upgradePassages(){
   var ps=document.querySelectorAll('.passage[data-clip]');
   Array.prototype.forEach.call(ps,function(p){
     var key=p.getAttribute('data-clip');
+    if(hasPlayer(p)){Array.prototype.forEach.call(p.querySelectorAll('.spk'),function(b){b.remove()});return}
     if(!key||!AUDIO[key])return;
-    if(p.querySelector('audio'))return;
     var holder=document.createElement('div');holder.innerHTML=audioEl(key);
     if(holder.firstChild)p.parentNode.insertBefore(holder.firstChild,p);
     Array.prototype.forEach.call(p.querySelectorAll('.spk'),function(b){b.remove()});
@@ -779,7 +786,7 @@ function wireAudio(){
   });
   upgradePassages();
   var pv=root.querySelector('.passage');
-  if(pv&&!pv.dataset.spk&&!pv.querySelector('audio')){pv.dataset.spk='1';
+  if(pv&&!pv.dataset.spk&&!hasPlayer(pv)){pv.dataset.spk='1';
     var pb=spkBtn('השמעת הקטע',function(){var e=pv.querySelector('.en');return e?e.textContent:''});
     pb.className='spk wide';
     pv.insertBefore(pb,pv.firstChild);
