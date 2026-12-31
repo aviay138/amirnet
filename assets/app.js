@@ -44,6 +44,17 @@ function stripSpk(t){return String(t||'').replace(/^🔊\s*/,'')}
 function pct(a,b){return b?Math.round(100*a/b):0}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 
+/* ---------- clip index (for pre-rendered sentence audio) ---------- */
+window.__amirnetClips=function(){
+  var out={};
+  function add(t){t=String(t||'').replace(/\s+/g,' ').trim();if(t&&!out[clipKey(t)])out[clipKey(t)]=t}
+  try{
+    var P=window.PRACTICE||{};Object.keys(P).forEach(function(k){(P[k]||[]).forEach(function(q){add(fullReadText(q))})});
+    (window.EXAMS||[]).forEach(function(e){(e.sections||[]).forEach(function(sc){if(sc.passage)add(sc.passage);(sc.questions||[]).forEach(function(q){add(fullReadText(q))})})});
+    (window.UNITS||[]).forEach(function(u){u.lessons.forEach(function(l){(l.quiz||[]).forEach(function(q){add(fullReadText(q))})})});
+  }catch(e){}
+  return out;
+};
 /* ---------- question helpers ---------- */
 function fullReadText(q){
   var parts=[];
