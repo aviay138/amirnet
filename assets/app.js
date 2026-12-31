@@ -238,6 +238,7 @@ function viewLesson(id){
   }
   h+='<button class="donebtn" id="done" type="button" aria-pressed="'+(S.done[id]?'true':'false')+'">'+(S.done[id]?I('check')+'השיעור הושלם':'סמן כהשלמתי')+'</button>';
   h+='<div class="pager">'+(prev?'<a href="#/lesson/'+prev.lesson.id+'">'+I('back')+'הקודם</a>':'<a href="#/learn">'+I('back')+'כל היחידות</a>')+(nxt?'<a class="fwd" href="#/lesson/'+nxt.lesson.id+'">הבא'+I('fwd')+'</a>':'<a class="fwd" href="#/practice">לתרגול'+I('fwd')+'</a>')+'</div>';
+  h+='<p class="tapnote">טיפ: הקש על כל מילה באנגלית בעמוד כדי לשמוע אותה.</p>';
   h+='<footer><span>'+esc(u.title)+'</span></footer>';
   main.innerHTML=h;
   if(l.quiz&&l.quiz.length){
@@ -770,6 +771,33 @@ function spkBtn(label,getText){
   b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();speak(typeof getText==='function'?getText():getText)});
   return b;
 }
+/* ---------- tap any English word to hear it ---------- */
+function wordAtPoint(x,y){
+  var r=null;
+  try{
+    if(document.caretRangeFromPoint)r=document.caretRangeFromPoint(x,y);
+    else if(document.caretPositionFromPoint){var pos=document.caretPositionFromPoint(x,y);if(pos)r={startContainer:pos.offsetNode,startOffset:pos.offset}}
+  }catch(e){return ''}
+  if(!r||!r.startContainer||r.startContainer.nodeType!==3)return '';
+  var t=r.startContainer.textContent||'',o=r.startOffset||0,a=o,b=o;
+  while(a>0&&/[A-Za-z'\-]/.test(t.charAt(a-1)))a--;
+  while(b<t.length&&/[A-Za-z'\-]/.test(t.charAt(b)))b++;
+  var w=t.slice(a,b);
+  return (w.length>1&&/[A-Za-z]/.test(w))?w:'';
+}
+function wireWordTap(){
+  if(document.documentElement.dataset.wtap)return;
+  document.documentElement.dataset.wtap='1';
+  document.addEventListener('click',function(e){
+    var el=e.target;
+    if(!el||!el.closest)return;
+    if(el.closest('button,a,input,textarea,select,label,.spk,.spkmini'))return;
+    var host=el.closest('.read,.key,.passage,.en,.why,.cex,.exs,.entry,.question');
+    if(!host)return;
+    var w=wordAtPoint(e.clientX,e.clientY);
+    if(w)speak(w);
+  });
+}
 function wireAudio(){
   var root=document.getElementById('main');if(!root)return;
   var targets=root.querySelectorAll('.ex>.en, .entry .w, .card .cw');
@@ -797,6 +825,7 @@ function wireAudio(){
 var trail=[],spots={};
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 window.addEventListener('scroll',function(){if(trail.length)spots[trail[trail.length-1]]=window.scrollY},{passive:true});
+try{wireWordTap()}catch(e){}
 function route(){
   /* כיוון המעבר, וחזרה למקום שבו היינו כשחוזרים אחורה */
   var here=location.hash.replace(/^#/,'')||'/',dir=0,back=false;
