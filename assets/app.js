@@ -162,7 +162,7 @@ function viewHome(){
     h+='</ol></section>';
   });
   h+='<section class="band last"><header class="bandhead"><h2>הבחינה</h2></header><p class="bandnote">מה בדיוק קורה שם, כמה זה שווה, ואיך מתרגלים. כל הפרטים הרשמיים ממאל״ו.</p><div class="mini"><a class="t-ink" href="#/about">מבנה הבחינה<small>פרקים, זמנים, ציונים</small></a><a class="t-exam" href="#/exam">סימולציות<small>3 מבחנים מלאים</small></a><a class="t-practice" href="#/practice">תרגול ממוקד<small>לפי סוג שאלה</small></a><a class="t-vocab" href="#/vocab">אוצר מילים<small>'+VOCAB.length+' מילים</small></a></div></section>';
-  h+='<footer><span>מסלול אמירנט</span><span>תוכן מקורי, לא מועתק מחומרי קורסים</span><a href="#/about">מקורות ומידע על הבחינה</a></footer>';
+  h+='<footer><span>מסלול אמירנט</span><span>תוכן מקורי, לא מועתק מחומרי קורסים</span><a href="#/about">מקורות ומידע על הבחינה</a><a href="legal.html">נגישות, פרטיות ותנאים</a></footer>';
   main.innerHTML=h;
   wireInstall();
 }
