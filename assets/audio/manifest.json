@@ -54,5 +54,21 @@
  "w_constant": "assets/audio/w/w_constant.mp3",
  "w_economy": "assets/audio/w/w_economy.mp3",
  "w_consistent": "assets/audio/w/w_consistent.mp3",
- "w_decade": "assets/audio/w/w_decade.mp3"
+ "w_decade": "assets/audio/w/w_decade.mp3",
+ "w_analyse_analyze": "assets/audio/w/w_analyse_analyze.mp3",
+ "w_attitude": "assets/audio/w/w_attitude.mp3",
+ "w_avoid": "assets/audio/w/w_avoid.mp3",
+ "w_benefit": "assets/audio/w/w_benefit.mp3",
+ "w_bias": "assets/audio/w/w_bias.mp3",
+ "w_brief": "assets/audio/w/w_brief.mp3",
+ "w_capacity": "assets/audio/w/w_capacity.mp3",
+ "w_circumstance": "assets/audio/w/w_circumstance.mp3",
+ "w_claim": "assets/audio/w/w_claim.mp3",
+ "w_clarify": "assets/audio/w/w_clarify.mp3",
+ "w_compare": "assets/audio/w/w_compare.mp3",
+ "w_compete": "assets/audio/w/w_compete.mp3",
+ "w_confirm": "assets/audio/w/w_confirm.mp3",
+ "w_constrain": "assets/audio/w/w_constrain.mp3",
+ "w_contemporary": "assets/audio/w/w_contemporary.mp3",
+ "w_context": "assets/audio/w/w_context.mp3"
 }

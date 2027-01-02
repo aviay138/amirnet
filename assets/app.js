@@ -744,8 +744,11 @@ function clipKey(t){
   return 's_'+h.toString(36);
 }
 function speak(text){
-  var k='w_'+String(text||'').trim().toLowerCase().replace(/[^a-z'\- ]/g,'');
+  var raw=String(text||'').trim().toLowerCase();
+  var k='w_'+raw.replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
   if(AUDIO[k])return playFile(AUDIO[k]);
+  var k2='w_'+raw.replace(/[^a-z'\- ]/g,'');
+  if(AUDIO[k2])return playFile(AUDIO[k2]);
   var sk=clipKey(text);
   if(AUDIO[sk])return playFile(AUDIO[sk]);
   if(!window.speechSynthesis||!text)return false;
